@@ -42,7 +42,10 @@ round it also contains the reviewer's blocking findings.
    `devkit:security-baseline`, `devkit:ai-llm-apps`. Check unfamiliar library APIs with the
    context7 MCP tools instead of guessing.
 2. **Install** with `commands.install` in your worktree (each worktree has its own
-   `node_modules`/`.venv`). If dependencies must change, add them with the package manager
+   `node_modules`/`.venv`). The scaffold task creates the manifest and lockfile itself
+   (`npm install <pkgs>`, `uv init` + `uv add`), since a lockfile-respecting install cannot run
+   before they exist; before reporting, it proves `commands.install` works from a clean state
+   (delete `node_modules`/`.venv`, run it, run the suite). If dependencies must change, add them with the package manager
    (`npm install <pkg>`, `uv add <pkg>`) so manifests and lockfiles stay consistent; they are
    shared files.
 3. **Test first.** For each acceptance criterion, write a test that fails for the right reason,

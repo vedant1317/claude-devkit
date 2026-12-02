@@ -89,10 +89,12 @@ the phases there.
 
 1. Spawn `devkit:architect` (foreground: you need the result) with the architect brief.
 2. Run `check` yourself. Never trust "OK" second-hand.
-3. Spawn `devkit:reviewer` in **plan mode**. On FIX, send the findings back to the same
-   architect (SendMessage; load it with ToolSearch `select:SendMessage` if needed) for one
-   revision, then re-check. At most 2 revision rounds; then take the plan with the remaining
-   findings listed as risks.
+3. Spawn `devkit:reviewer` in **plan mode**. On FIX, send the findings (blocking and should-fix)
+   back to the same architect (SendMessage; load it with ToolSearch `select:SendMessage` if
+   needed) for a revision. Re-run `check` yourself and spot-check its claims (e.g. `scope` a
+   file it says is now owned), then SendMessage the same reviewer to re-review: previous
+   blocking findings first, then only what changed. At most 2 revision rounds; then take the
+   plan with the remaining findings listed as risks.
 4. **Gate 1, plan approval** (skip with `--yes`): show the user the task table (`summary`), the
    stack line, the demo script, and assumptions. Ask: approve, or what to change. Changes go
    back to the architect. Do not build anything before approval.

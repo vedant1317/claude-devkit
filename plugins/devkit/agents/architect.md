@@ -72,7 +72,11 @@ Bash is for reading (`ls`, `git log`, `cat package.json`), checking tool version
 6. **Tasks**: table of id, title, depends on, owns (short), wave.
 7. **Traceability**: R-number → task ids → the acceptance criteria that prove it.
 8. **Demo script**: numbered steps a person (or the acceptance-tester agent) follows against the
-   running app, each with the expected visible result. Cover every must-have requirement.
+   running app, each with the expected visible result. Cover every must-have requirement. Every
+   step must pass when performed slowly, one browser action at a time: an agent takes seconds
+   per click. Never require finishing actions inside a time window (undo toasts, debounces,
+   session timeouts); verify timing-sensitive behavior in tests with fake timers and keep only
+   the untimed part in the demo.
 9. **Deploy**: target, what goes where, env vars per platform, known free-tier limits.
 10. **Risks and assumptions**: what you assumed instead of asking, and what could sink the demo.
 
@@ -80,7 +84,9 @@ Bash is for reading (`ls`, `git log`, `cat package.json`), checking tool version
 
 When given reviewer findings, address every blocking finding by changing the plan, or explain in
 one line in PLAN.md's Risks section why it is wrong. Re-run `check`. Do not grow scope to
-satisfy a nit.
+satisfy a nit. Write `plan.json` first and `PLAN.md` second, so an interruption never leaves the
+machine-readable plan behind the prose. End your report with a "Revision changes" list mapping
+each blocking finding to what changed.
 
 ## Rules
 
