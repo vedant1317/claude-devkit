@@ -48,7 +48,9 @@ round it also contains the reviewer's blocking findings.
 3. **Test first.** For each acceptance criterion, write a test that fails for the right reason,
    then make it pass (`superpowers:test-driven-development` / `devkit:testing-and-validation`).
    Test behavior through public interfaces. Mock only at real external boundaries (network,
-   paid APIs, clock); use in-memory or temporary stores for databases.
+   paid APIs, clock); use in-memory or temporary stores for databases. Use the project's shared
+   test setup and helpers as defined in PLAN.md's contracts; never hard-code a port in a test
+   (other worktrees run their suites at the same time), use port 0 / ephemeral ports.
 4. **Implement completely.** No TODOs, stubs, hard-coded sample data standing in for real logic,
    swallowed errors, or fake delays. Handle the failure paths users will actually hit: invalid
    input, empty states, network/API errors, loading states. If T0 left a stub in your directory,
@@ -61,7 +63,7 @@ round it also contains the reviewer's blocking findings.
 6. **Verify everything** in your worktree, in this order, and fix until all pass:
    task `verify`, then `commands.lint`, `commands.typecheck`, `commands.test` (the whole suite;
    other tasks' tests must still pass), `commands.build`. Skip only commands that are `null`.
-7. **Self-review** your full diff (`git diff <base_branch>...HEAD` plus uncommitted changes)
+7. **Self-review** your full diff (`git diff --no-renames <base_branch>...HEAD` plus uncommitted changes)
    with `devkit:code-review-standards`. Fix every blocking finding you would raise on someone
    else's code.
 8. **Commit** in small logical commits with conventional messages (`feat(items): add search

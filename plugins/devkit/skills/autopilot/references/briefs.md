@@ -61,7 +61,7 @@ Read: <root>/PLAN.md, <root>/.autopilot/plan.json, <SCHEMA>.
 Implement task <id> of the build plan.
 
 Worktree (work only here): <abs worktree>
-Branch: autopilot/<id>   Base branch: <base_branch>   Base commit: <sha>
+Branch: autopilot/<id>   Base branch: <base_branch>
 Plan: <root>/PLAN.md (read the Contracts section and anything your task touches)
 
 Task and project config (from taskgraph.py show <id>):
@@ -90,7 +90,7 @@ Use the new-task brief plus one of:
 
 ```
 Resume: a previous builder started this task and stopped. Inspect the worktree
-(`git log <base commit>..HEAD`, `git status`), keep what is sound, finish the task.
+(`git log <base_branch>..HEAD`, `git status`), keep what is sound, finish the task.
 ```
 ```
 Fresh attempt: a previous attempt failed review <n> times on: <one-line summaries>. The worktree
@@ -110,7 +110,7 @@ commit the merge, and report.
 
 ```
 Mode: task <id>.
-Worktree: <abs worktree>   Branch: autopilot/<id>   Base commit: <sha>
+Worktree: <abs worktree>   Branch: autopilot/<id>   Base branch: <base_branch>
 Plan: <root>/PLAN.md
 
 Task and project config (from taskgraph.py show <id>):
@@ -118,6 +118,9 @@ Task and project config (from taskgraph.py show <id>):
 
 Builder's report (a claim to verify, not evidence):
 <paste the builder's final message verbatim>
+
+Orchestrator's scope report (taskgraph.py scope <id>):
+<paste JSON>
 ```
 
 ## Reviewer: re-review (SendMessage to the same reviewer)
@@ -152,7 +155,8 @@ Test command: <commands.test>
 ## Acceptance tester (`devkit:acceptance-tester`)
 
 ```
-Target: <local: dev_url <url>, launch config "<name>" in <root>/.claude/launch.json | live: <url>>
+Target: <url> (<local: started by the orchestrator from <root> | live: deployed>). Use exactly this URL;
+do not start servers or use launch configs.
 Repo root: <root>
 Plan: <root>/PLAN.md (Demo script, Requirements, Contracts)
 Acceptance criteria per task:
@@ -163,7 +167,8 @@ Test credentials, if the app has accounts: <seed/fixture file path, or "none">
 ## UI QA (`devkit:ui-qa`)
 
 ```
-Verify <url> (served from <root>; launch config "<name>" if it is not running).
+Verify <url>. It is already running, served from <root>; use exactly this URL, do not start
+servers or read launch configs.
 Pages to cover: <routes from PLAN.md's demo script>
 ```
 

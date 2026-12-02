@@ -8,7 +8,8 @@ and the gates.
 
 - Phase 3 passed: every command green on `base_branch`, reviewer final PASS, auditor clean,
   acceptance PASS locally, ui-qa without high/medium findings.
-- `git -C <root> status --porcelain` is empty and no `autopilot/*` worktrees remain.
+- Every task is `done` or `cancelled`, `cleanup` reported no problems, `git -C <root> status
+  --porcelain` is empty, and `git -C <root> worktree list` shows no `autopilot/*` worktrees.
 - Tools present: `gh auth status` succeeds; for Vercel `npx vercel whoami` succeeds. If a login
   is missing, ask the user to run it themselves in their terminal (`gh auth login`,
   `npx vercel login`); never handle their credentials.

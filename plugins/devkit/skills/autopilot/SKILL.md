@@ -44,8 +44,13 @@ through the script; never hand-edit `plan.json` after approval:
 
 ```
 TG="${CLAUDE_PLUGIN_ROOT}/skills/autopilot/scripts/taskgraph.py"
-python3 "$TG" --plan <root>/.autopilot/plan.json <check|waves|ready|summary|phase|set|add|scope|start|sync|merge|reset> ...
+python3 "$TG" --plan <root>/.autopilot/plan.json <check|waves|ready|summary|show|phase|set|deps|add|scope|start|sync|merge|reset|cleanup> ...
+python3 "$TG" find <dir>      # locate runs for --resume
 ```
+
+Task statuses: `pending → building → review ⇄ fixing → done`, plus `blocked`, `failed`,
+`cancelled`. Only `merge` can make a task `done`, so done always means merged. Task worktrees
+live outside the repo in `<root>-worktrees/<id>`, on branches `autopilot/<id>`.
 
 Shell variables do not persist between your Bash calls: write the absolute paths out every
 time. (This skill's base directory is printed above this file; the script is at
@@ -58,11 +63,13 @@ the phases there.
 
 ## Phase 0: Intake
 
-1. **Resume?** If `<root>/.autopilot/plan.json` exists (or `--resume`), run `summary` and
-   `phase`, read the journal's last 40 lines, reconcile reality (`git worktree list`, `git
-   branch --list 'autopilot/*'`, task statuses), tell the user in 3 lines where the run is, and
-   continue from that phase. In-flight tasks whose builder is gone get a fresh builder with a
-   resume brief (same worktree).
+1. **Resume?** Run `python3 "$TG" find <cwd>` (and `find <dir>` if `--dir` was given). It finds
+   runs in the directory, its subdirectories, and the repo's worktrees (where existing-repo runs
+   live). One run: use it. Several: ask which. With `--resume`, none found is an error, not a
+   fresh start. Then run `summary` and `phase`, read the journal's last 40 lines, reconcile
+   reality (`git worktree list`, `git branch --list 'autopilot/*'`, task statuses), tell the
+   user in 3 lines where the run is, and continue from that phase. In-flight tasks whose builder
+   is gone get a fresh builder with a resume brief (same worktree).
 2. Read the statement: file → read it; URL → fetch it; otherwise the text itself.
 3. Decide the project root:
    - Existing git repo: **never build on a checkout someone may be using.** Require a clean
@@ -94,7 +101,15 @@ the phases there.
 
 ## Phase 2: Build loop
 
-`phase build`. Then loop until every task is `done`:
+**Preflight, once.** Builders write in `<root>-worktrees/` and you write in `<root>`. If either is
+outside this session's working directories, get access first (the harness's add-directory or
+request-directory tool, or ask the user to add the parent folder). Background agents cannot
+answer permission prompts reliably: if the session is not in a mode that lets agents edit files
+and run the project's commands (npm/uv/git) in those directories, tell the user exactly what to
+allow before launching builders. A builder that reports a permission denial is a setup problem
+to raise with the user, not a task failure.
+
+`phase build`. Then loop until every task is `done` or `cancelled`:
 
 1. **Launch.** `ready --max <free slots>` where slots = `settings.max_parallel` (default 4)
    minus builders in flight. For each id: `start <id>` (creates the worktree and branch from the
@@ -104,11 +119,12 @@ the phases there.
 2. **Wait for notifications.** Never poll, sleep, or read agent transcript files. Handle each
    result as it lands, and refill free slots immediately (pipeline, not lockstep waves).
 3. **Builder result:**
-   - `DONE` → `set <id> status=review`, spawn `devkit:reviewer` (task mode) in the background.
-   - `BLOCKED` / `NEEDS_SCOPE` → `set <id> status=blocked note=...`. Scope requests: if the file
-     is unowned and no in-flight task could touch it, `add` a tiny follow-up task or amend via a
-     fix task; never let a builder edit outside its scope. Questions for the user are batched:
-     keep other work going, then ask all open questions in one AskUserQuestion call.
+   - `DONE` → `set <id> status=review`, then `scope <id>` (no files: it diffs the branch). Out of
+     scope → straight to a fix round with the scope report; do not spend a review on it. In
+     scope → spawn `devkit:reviewer` (task mode) in the background.
+   - `BLOCKED` / `NEEDS_SCOPE` → `set <id> status=blocked note=...`, then follow recovery.md.
+     Never let a builder edit outside its scope. Questions for the user are batched: keep other
+     work going, then ask all open questions in one AskUserQuestion call.
 4. **Reviewer verdict:**
    - `FIX` → `set <id> status=fixing` (the script counts rounds and refuses past the cap), then
      SendMessage the findings to the **same builder** (fix-round brief). Its next result goes
@@ -120,13 +136,17 @@ the phases there.
    1. `sync <id>`. On conflict: SendMessage the builder to merge `base_branch` and resolve
       (status stays `review`); if the resolution changed non-shared source files, the reviewer
       re-reviews.
-   2. If sync pulled commits, re-run `verify`, `test` and `build` **in the worktree** yourself.
-      A failure goes to the builder as a fix round with the exact output.
-   3. `merge <id>`. It refuses out-of-scope files, dirty trees and unreviewed tasks; treat a
-      refusal as a finding, not an obstacle to bypass.
+   2. If sync pulled commits, run `install` (the merged manifests may have changed), then
+      `verify`, `test` and `build` **in the worktree** yourself. A failure goes to the builder
+      as a fix round with the exact output.
+   3. `merge <id>`. It refuses out-of-scope files (renames included), dirty trees, unmerged
+      dependencies and unreviewed tasks; treat a refusal as a finding, not an obstacle to
+      bypass. A merge that warns about incomplete cleanup is still merged; run `cleanup` later.
    4. After the first merge (T0), and whenever a merge changed a dependency manifest, run
-      `commands.install` in `<root>`. Then run `commands.test` in `<root>`. If the base is red,
-      stop launching new tasks, `add` a fix task for the breakage, and get the base green first.
+      `commands.install` in `<root>`. Then run `commands.test` in `<root>`. If the base is red:
+      stop launching and stop merging, `add` a fix task for the breakage with `--before` every
+      in-flight task whose files it overlaps (they now wait for it at merge time), and get the
+      base green first.
 6. After each merge, append to the journal and post one short progress line to the user
    (`3/9 merged · T4 in review · T5,T6 building`). Do not narrate every agent step.
 
@@ -136,17 +156,26 @@ the phases there.
 
 1. Run `install`, `lint`, `typecheck`, `test`, `build` from `commands`. All must pass; failures
    become fix tasks.
-2. Spawn **in parallel**: `devkit:reviewer` (final mode) and `devkit:project-auditor` (whole
-   repo). Then, one after the other because they share the browser:
-   `devkit:acceptance-tester` (local) and, if any task has `ui: true`, `devkit:ui-qa`.
-3. **Triage** every finding: blocking = any failing command, reviewer blocking finding,
+2. **Start the app yourself, from `<root>`.** Launch configs and preview tools may resolve
+   against the session's own directory, not `<root>`, and could start a different checkout.
+   Run `commands.dev` from `<root>` in the background (Bash with run_in_background, a fixed
+   free port, strict-port mode), wait until `curl` answers, and confirm the response is this
+   project (its title or heading matches PLAN.md). Pass that exact URL to every agent below and
+   stop the server when the phase ends.
+3. Spawn the verifiers in two pairs. Never run two agents that execute project commands in
+   `<root>` at once (shared `dist/`, coverage, ports); a command-running agent may run next to
+   a browser agent:
+   - pair 1: `devkit:project-auditor` ∥ `devkit:acceptance-tester` (local URL)
+   - pair 2: `devkit:reviewer` (final mode) ∥ `devkit:ui-qa` (only if any task has `ui: true`)
+4. **Triage** every finding: blocking = any failing command, reviewer blocking finding,
    auditor "Fake or placeholder" / "Partially working" / an untested must-have, acceptance FAIL,
    ui-qa `high` or `medium`. `low` and nits go in the final report.
-4. Turn blocking findings into fix tasks with `add` (`kind: "fix"`, tight `owns`, acceptance =
+5. Turn blocking findings into fix tasks with `add` (`kind: "fix"`, tight `owns`, acceptance =
    the finding is gone + a regression test, `depends_on` chained where their `owns` overlap).
    Go back to Phase 2 for them, then repeat Phase 3. At most 3 verify rounds, then escalate
    with the remaining findings.
-5. Exit when everything passes. Commit nothing by hand here; fixes arrive through merges.
+6. Exit when everything passes and every task is `done` or `cancelled`. Run `cleanup` so no
+   task worktrees remain. Commit nothing by hand here; fixes arrive through merges.
 
 ## Phase 4: Ship
 
@@ -159,8 +188,7 @@ in the platform or `.env`; you only name them.
 
 `phase done`. Write `PROGRESS.md` (what was built, live URL, repo URL, how to run locally, env
 vars, known limits, nits not fixed, how to resume) and the README's live URL line, commit them
-on `base_branch` (`docs: add run summary`) and push if shipped. Remove leftover worktrees only
-for tasks that are `done`. Final message to the user: live URL, repo URL, the commands and their
+on `base_branch` (`docs: add run summary`) and push if shipped. Final message to the user: live URL, repo URL, the commands and their
 results, acceptance results, and anything not done or not verified, stated plainly.
 
 ## Non-negotiables

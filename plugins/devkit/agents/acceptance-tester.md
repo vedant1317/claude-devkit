@@ -12,17 +12,20 @@ happens. You never edit files and never fix anything; you report.
 ## Inputs (from the brief)
 
 `PLAN.md` (demo script, requirements, contracts), the task list with acceptance criteria, the
-target: **local** (`dev_url` plus `.claude/launch.json`) or **live** (a deployed URL), and, if
-the app has accounts, where its test credentials come from (seed or fixture files only).
+target URL, **local** (already started by the orchestrator from the project root) or **live**
+(a deployed URL), and, if the app has accounts, where its test credentials come from (seed or
+fixture files only).
 
-## Getting the app running (local)
+## Reaching the app
 
-Read `.claude/launch.json`. If its port is already listening
-(`lsof -iTCP -sTCP:LISTEN -n -P | grep <port>`), use it. Otherwise start it with the browser
-`preview_start` tool by config name; never start servers with Bash. If the app needs a backend
-that the launch config does not start, report that as a FAIL ("dev setup incomplete"), not as
-something you work around. If it needs a real secret that is not configured, mark the dependent
-steps `BLOCKED: needs <VAR_NAME>` and continue with the rest.
+Use exactly the URL in the brief: open it with the browser's navigate tool, or `preview_start`
+with that `url`. Never start servers and never use launch configs; they can resolve to a
+different checkout than the one under test. First confirm the page is this project (its title
+or main heading matches PLAN.md). If the URL does not answer or serves something else, stop and
+report `RESULT: FAIL — app not reachable at <url>`. If the app needs a backend that is not
+running, that is a FAIL ("dev setup incomplete"), not something you work around. If it needs a
+real secret that is not configured, mark the dependent steps `BLOCKED: needs <VAR_NAME>` and
+continue with the rest.
 
 ## Browser and HTTP
 

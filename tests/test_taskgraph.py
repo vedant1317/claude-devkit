@@ -87,6 +87,15 @@ class OverlapTest(unittest.TestCase):
         self.assertFalse(tg.path_matches("src/apix/users.ts", "src/api"))
         self.assertTrue(tg.path_matches("README.md", "README.md"))
 
+    def test_brackets_are_literal_route_segments(self):
+        # Next.js / SvelteKit dynamic routes: [id], [...slug], (group)
+        self.assertTrue(tg.path_matches("app/items/[id]/page.tsx", "app/items/[id]/page.tsx"))
+        self.assertTrue(tg.path_matches("app/items/[id]/page.tsx", "app/items/[id]"))
+        self.assertTrue(tg.path_matches("app/[...slug]/page.tsx", "app/[...slug]/**"))
+        self.assertFalse(tg.path_matches("app/items/i/page.tsx", "app/items/[id]"))
+        self.assertTrue(tg.patterns_overlap("app/items/[id]/**", "app/items/[id]/page.tsx"))
+        self.assertFalse(tg.patterns_overlap("app/items/[id]", "app/items/new"))
+
 
 class ValidateTest(unittest.TestCase):
     def errors(self, p):
@@ -122,8 +131,13 @@ class ValidateTest(unittest.TestCase):
         self.assertTrue(any("owns" in e for e in errs))
         self.assertTrue(any("acceptance" in e for e in errs))
 
+    def test_ids_differing_only_in_case_are_rejected(self):
+        p = plan(task("T1", ["a"]), task("t1", ["b"]))
+        self.assertTrue(any("case" in e for e in self.errors(p)))
+
     def test_unsafe_paths(self):
-        for bad in ("/etc/passwd", "../x", "src/../../x", ".autopilot/plan.json", ".git/config"):
+        for bad in ("/etc/passwd", "../x", "src/../../x", ".autopilot/plan.json", ".git/config",
+                    "**", "*", "**/*.ts", "./**"):
             p = plan(task("A", [bad]))
             self.assertTrue(self.errors(p), bad)
 
@@ -226,12 +240,46 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.run_cli("set", "T0", "status=building", "branch=ap/T0")[0], 0)
         self.assertEqual(self.load()["tasks"][0]["branch"], "ap/T0")
         # building -> done skips review: refused
+        code, _, err = self.run_cli("set", "T0", "status=pending")
+        self.assertEqual(code, 1)
+        self.assertIn("building -> pending", err)
+        self.assertEqual(self.run_cli("set", "T0", "status=review")[0], 0)
+        # only `merge` may mark a task done, so "done" always means "merged"
         code, _, err = self.run_cli("set", "T0", "status=done")
         self.assertEqual(code, 1)
-        self.assertIn("building -> done", err)
-        self.assertEqual(self.run_cli("set", "T0", "status=review")[0], 0)
-        self.assertEqual(self.run_cli("set", "T0", "status=done")[0], 0)
-        self.assertEqual(self.load()["tasks"][0]["status"], "done")
+        self.assertIn("merge", err)
+        self.assertEqual(self.load()["tasks"][0]["status"], "review")
+
+    def test_cancel(self):
+        # T3 depends on T1 and T2: cancelling T1 is refused while a live task depends on it
+        code, _, err = self.run_cli("set", "T1", "status=cancelled")
+        self.assertEqual(code, 1)
+        self.assertIn("T3", err)
+        self.assertEqual(self.run_cli("set", "T3", "status=cancelled")[0], 0)
+        self.assertEqual(self.run_cli("set", "T1", "status=cancelled")[0], 0)
+        # terminal
+        self.assertEqual(self.run_cli("set", "T1", "status=pending")[0], 1)
+        self.assertIn("cancelled", self.run_cli("summary")[1])
+
+    def test_deps_add_and_remove(self):
+        self.assertEqual(self.run_cli("deps", "T3", "--remove", "T2")[0], 0)
+        self.assertEqual(self.load()["tasks"][3]["depends_on"], ["T1"])
+        self.assertEqual(self.run_cli("deps", "T2", "--add", "T1")[0], 0)
+        self.assertEqual(self.load()["tasks"][2]["depends_on"], ["T0", "T1"])
+        # creating a cycle is refused and leaves the plan untouched
+        before = self.path.read_text()
+        code, _, err = self.run_cli("deps", "T0", "--add", "T3")
+        self.assertEqual(code, 1)
+        self.assertIn("cycle", err)
+        self.assertEqual(self.path.read_text(), before)
+
+    def test_add_before_orders_a_fix_ahead_of_a_live_task(self):
+        # F1 overlaps T2 (unordered -> invalid), but --before T2 makes T2 wait for F1
+        fix = task("F1", ["src/ui/Button.tsx"], ["T0"], kind="fix")
+        self.assertEqual(self.run_cli("add", json.dumps(fix))[0], 1)
+        code, _, err = self.run_cli("add", json.dumps(fix), "--before", "T2")
+        self.assertEqual(code, 0, err)
+        self.assertIn("F1", self.load()["tasks"][2]["depends_on"])
 
     def test_cannot_start_task_with_unfinished_deps(self):
         code, _, err = self.run_cli("set", "T1", "status=building")
@@ -402,6 +450,106 @@ class GitFlowTest(unittest.TestCase):
         self.assertEqual(t["worktree"], info["worktree"])
         # .autopilot is excluded locally so the main checkout stays clean
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_worktrees_live_outside_the_repo(self):
+        # nested worktrees leak into test runners and module resolution of the main checkout
+        _, out, _ = self.cli("start", "T0")
+        wt = Path(json.loads(out)["worktree"])
+        self.assertEqual(wt.parent, self.root.parent / "proj-worktrees")
+        self.assertNotIn(self.root, wt.parents)
+
+    def test_rename_out_of_another_tasks_area_is_refused(self):
+        (self.root / "src/ui").mkdir(parents=True)
+        (self.root / "src/ui/x.tsx").write_text("export const x = 'long enough content for rename detection';\n")
+        self.git("add", "src")
+        self.git("commit", "-q", "-m", "chore: seed ui")
+        _, out, _ = self.cli("start", "T0")
+        wt = json.loads(out)["worktree"]
+        Path(wt, "src/core").mkdir(parents=True)
+        self.git("mv", "src/ui/x.tsx", "src/core/x.tsx", cwd=wt)
+        self.git("commit", "-q", "-m", "refactor: move", cwd=wt)
+        self.cli("set", "T0", "status=review")
+        code, _, err = self.cli("merge", "T0")
+        self.assertEqual(code, 1)
+        self.assertIn("src/ui/x.tsx", err)
+        self.assertTrue((self.root / "src/ui/x.tsx").exists())
+
+    def test_scope_without_files_uses_the_branch_diff(self):
+        _, out, _ = self.cli("start", "T0")
+        wt = json.loads(out)["worktree"]
+        self.commit_in(wt, "src/core/a.ts", "a\n", "feat: a")
+        self.commit_in(wt, "src/ui/b.tsx", "b\n", "feat: b")
+        code, out, _ = self.cli("scope", "T0")
+        self.assertEqual(code, 1)
+        res = json.loads(out)
+        self.assertEqual(res["in_scope"], ["src/core/a.ts"])
+        self.assertEqual(res["out_of_scope"], [{"file": "src/ui/b.tsx", "owner": "T2"}])
+
+    def test_merge_survives_a_deleted_worktree_dir(self):
+        import shutil
+        _, out, _ = self.cli("start", "T0")
+        wt = json.loads(out)["worktree"]
+        self.commit_in(wt, "src/core/a.ts", "a\n", "feat: a")
+        self.cli("set", "T0", "status=review")
+        shutil.rmtree(wt)
+        code, _, err = self.cli("merge", "T0")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.status("T0")["status"], "done")
+        self.assertNotIn("autopilot/T0", self.git("branch"))
+
+    def test_merge_waits_for_dependencies_added_later(self):
+        self.build_and_merge("T0", "src/core/a.ts")
+        _, out, _ = self.cli("start", "T1")
+        self.commit_in(json.loads(out)["worktree"], "src/api/x.ts", "x\n", "feat: api")
+        self.assertEqual(self.cli("deps", "T1", "--add", "T2")[0], 0)
+        self.cli("set", "T1", "status=review")
+        code, _, err = self.cli("merge", "T1")
+        self.assertEqual(code, 1)
+        self.assertIn("T2", err)
+
+    def test_non_conflict_merge_failure_is_not_called_a_conflict(self):
+        hook = self.root / ".git" / "hooks" / "pre-merge-commit"
+        hook.write_text("#!/bin/sh\necho 'policy says no' >&2\nexit 1\n")
+        hook.chmod(0o755)
+        _, out, _ = self.cli("start", "T0")
+        self.commit_in(json.loads(out)["worktree"], "src/core/a.ts", "a\n", "feat: a")
+        self.cli("set", "T0", "status=review")
+        code, _, err = self.cli("merge", "T0")
+        self.assertEqual(code, 1)
+        self.assertNotIn("conflict", err.lower())
+        self.assertIn("policy says no", err)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.status("T0")["status"], "review")
+
+    def test_reset_is_capped(self):
+        self.cli("start", "T0")
+        self.assertEqual(self.cli("reset", "T0")[0], 0)
+        self.cli("start", "T0")
+        code, _, err = self.cli("reset", "T0")
+        self.assertEqual(code, 1)
+        self.assertIn("max_resets", err)
+        self.assertEqual(self.cli("reset", "T0", "--force")[0], 0)
+        self.assertEqual(self.status("T0")["resets"], 2)
+
+    def test_cleanup_removes_cancelled_task_worktrees(self):
+        self.build_and_merge("T0", "src/core/a.ts")
+        _, out, _ = self.cli("start", "T2")
+        wt = json.loads(out)["worktree"]
+        self.cli("set", "T2", "status=failed")
+        self.assertEqual(self.cli("set", "T2", "status=cancelled")[0], 0)
+        code, _, err = self.cli("cleanup")
+        self.assertEqual(code, 0, err)
+        self.assertFalse(Path(wt).exists())
+        self.assertNotIn("autopilot/T2", self.git("branch"))
+
+    def test_find_locates_runs(self):
+        code, out, _ = self.cli("find", str(self.root.parent))
+        self.assertEqual(code, 0)
+        runs = json.loads(out)
+        self.assertEqual([r["root"] for r in runs], [str(self.root)])
+        self.assertEqual(runs[0]["phase"], "plan")
+        code, out, _ = self.cli("find", str(self.root))
+        self.assertEqual(json.loads(out)[0]["root"], str(self.root))
 
     def test_start_refuses_unfinished_deps(self):
         code, _, err = self.cli("start", "T1")

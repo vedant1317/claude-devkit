@@ -52,7 +52,7 @@ intake ─► architect ─► reviewer(plan) ─► [you approve] ─► build 
                                                                                         findings → fix tasks → build loop
 ```
 
-- **Deterministic state** in `skills/autopilot/scripts/taskgraph.py` (stdlib, tested): validates the plan, proves parallel tasks own disjoint files, schedules ready tasks, creates each task's worktree from the local integration branch, syncs it before merge, and refuses merges that are unreviewed, dirty, empty or out of scope.
+- **Deterministic state** in `skills/autopilot/scripts/taskgraph.py` (stdlib, tested): validates the plan, proves parallel tasks own disjoint files, schedules ready tasks, creates each task's worktree (outside the repo, in `<project>-worktrees/`) from the local integration branch, syncs it before merge, and refuses merges that are unreviewed, dirty, empty, waiting on dependencies or out of scope (renames included). Only `merge` can mark a task done.
 - **Gates**, the only times it stops for you: intake questions, plan approval (`--yes` skips both), batched questions from blocked builders, ship approval (`--ship` pre-approves), secrets you must set yourself, and escalations after repeated failures.
 - **Quality bar**: test-first builders that run lint/typecheck/test/build before reporting; an independent reviewer that re-runs everything and refuses vacuous tests; whole-app verification in a real browser; the live URL checked after deploy.
 - Run state lives in `<project>/.autopilot/` (git-excluded) with a journal, so `--resume` picks up after a restart. Existing repos are built on a `build/<slug>` worktree and shipped as a PR; your checkout is never touched.

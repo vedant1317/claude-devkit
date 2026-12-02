@@ -89,7 +89,11 @@ are written by `taskgraph.py`; the architect leaves them out (defaults: `pending
 
 - `owns` entries are repo-relative paths or globs. A path without wildcards also covers everything
   beneath it, so `backend/src/items/` and `backend/src/items` both mean the whole directory.
-  `*` stays within one path segment, `**` spans segments.
+  `*` stays within one path segment, `**` spans segments. Brackets and parentheses are literal,
+  so `app/items/[id]/` and `app/(marketing)/` work as written. Patterns that start with `**`
+  or are a bare `*` are rejected as too broad.
+- Every file a task creates must be in its `owns`, **including its tests** (`src/App.test.tsx`
+  is not covered by `src/App.tsx`). Two tasks that run in sequence may both own the same file.
 - **Two tasks that can run at the same time must not own overlapping paths.** If they need the
   same file, either make one depend on the other or redesign the seam (below).
 - A task may edit only files matching its `owns` or the top-level `shared` list. `merge` refuses a
@@ -103,11 +107,22 @@ are written by `taskgraph.py`; the architect leaves them out (defaults: `pending
    CI (`.github/workflows/ci.yml` running install/lint/test/build), `.gitignore` (with `.env*`,
    `!.env.example`, `node_modules/`, `.venv/`, build output, coverage and test caches, so running
    any command leaves `git status` clean), `.env.example`, `.claude/launch.json` for the
-   dev server, and tells every test/lint/watch tool to ignore `.claude/worktrees/**` and
-   `.autopilot/**` (vitest `exclude`, eslint ignores, tsconfig `exclude`, pytest `norecursedirs`).
-2. **Contracts before parallelism.** Anything two parallel tasks must agree on (API request and
-   response shapes, DB schemas, shared types, event names, CSS tokens) is written by an earlier
-   task, usually T0, in a file nobody else owns. Later tasks import it; they never redefine it.
+   dev server, and `.autopilot/` in `.gitignore` (some tools read `.gitignore` but not
+   `.git/info/exclude`). Task worktrees live outside the repo, so no tool needs to ignore them.
+   Tests and dev servers must use ephemeral or configurable ports: several worktrees run test
+   suites at the same time.
+2. **Contracts before parallelism.** Anything two parallel tasks must agree on is written by an
+   earlier task, usually T0, in a file nobody else owns, with exact names and signatures in
+   PLAN.md's Contracts. Later tasks import it; they never redefine it. That includes:
+   - API request/response shapes, DB schemas, shared types, event names, design tokens;
+   - shared logic more than one task needs (a stats or formatting function), so it is not
+     written twice in parallel;
+   - **test infrastructure**: test setup (cleanup, timers, polyfills, animation handling),
+     render/fixture helpers and their signatures. Parallel tasks cannot edit the setup, so it
+     must decide every strategy up front ("use X", never "X or Y");
+   - **the UI contract that tests query**: accessible names, roles, labels and headings that
+     stubs and real components both honor, so a test written against a stub keeps passing
+     when the real component replaces it.
 3. **Pre-cut the seams.** Files every feature would touch (router, nav, app shell, route index,
    DI container) belong to T0, which registers a stub per feature in that feature's own directory.
    Each feature task then owns its directory and replaces its stub. A final wiring task that

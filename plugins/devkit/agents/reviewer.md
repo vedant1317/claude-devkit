@@ -33,8 +33,11 @@ Inputs: problem statement, user answers/assumptions, `PLAN.md`, `.autopilot/plan
 2. Acceptance criteria are observable and testable; flag vague ones and propose exact wording.
 3. Seams: parallel tasks that will need the same file, contracts defined too late or twice,
    stubs that nobody replaces, a wiring step nobody owns.
-4. T0 is a real walking skeleton (CI, launch.json, ignores for `.claude/worktrees/` and
-   `.autopilot/`, `.env.example`, one end-to-end path).
+4. T0 is a real walking skeleton (CI, launch.json, `.autopilot/` in `.gitignore`,
+   `.env.example`, one end-to-end path) and pins every shared contract exactly: test setup and
+   helpers with signatures (one strategy, never "X or Y"), the accessible names/labels tests
+   query, shared logic more than one task needs. Every file a task will create, tests included,
+   is inside its `owns` (use `taskgraph.py`'s `scope_report` mentally or by script to check).
 5. Stack and deploy choices fit the constraints (free tiers, cold starts, secrets never in the
    browser). Commands are non-interactive and runnable from the repo root.
 6. Scope is achievable at high quality; flag over-scope and thin parallelism.
@@ -42,11 +45,15 @@ Inputs: problem statement, user answers/assumptions, `PLAN.md`, `.autopilot/plan
 ## Mode: task
 
 Inputs: task (id, title, owns, acceptance, verify), project commands, worktree path, base
-commit, branch, the builder's report.
+branch, branch, the builder's report, and the orchestrator's scope report.
 
-1. `git -C <worktree> log --oneline <base_commit>..HEAD` and `git -C <worktree> diff <base_commit>...HEAD`.
-   Read every changed file in full, plus the code it calls into one level deep.
-2. **Scope:** every changed file matches `owns` or `shared`. Anything else is blocking.
+1. `git -C <worktree> log --oneline <base_branch>..HEAD` and
+   `git -C <worktree> diff --no-renames <base_branch>...HEAD`. Always diff against the base
+   **branch**, never a fixed commit: after a sync merge, a fixed commit would show other tasks'
+   merged work as if this task wrote it. Read every changed file in full, plus the code it calls
+   into one level deep.
+2. **Scope:** every changed file matches `owns` or `shared` (the orchestrator's scope report
+   already checked this; confirm it). Anything else is blocking.
 3. **Acceptance:** for each criterion, find the test that proves it and read it. It must
    exercise the real behavior and assert the outcome (not just "renders" or "returns
    something"). Missing, vacuous, or over-mocked tests are blocking. If a criterion cannot be
