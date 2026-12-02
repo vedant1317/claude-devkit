@@ -8,11 +8,13 @@ This script keeps the deterministic parts out of the model's hands:
   waves                 print dependency levels as JSON
   ready [--max N]       print task ids that can start now (deps done, pending)
   summary               markdown progress table
+  show ID               task JSON plus commands/shared/base_branch, for briefs
   phase [NAME]          get or set the pipeline phase
   set ID key=value ...  update status / branch / worktree / note
   add JSON              append a task (validated; plan untouched on error)
   scope ID FILE...|-    check changed files against the task's ownership
   start ID              create the task's worktree + branch from base_branch
+  sync ID               merge the latest base_branch into the task's worktree
   merge ID              merge a reviewed task branch into base_branch
   reset ID              discard a task's worktree/branch and set it pending
 
@@ -550,6 +552,19 @@ def cmd_summary(path: Path, args) -> int:
     return 0
 
 
+def cmd_show(path: Path, args) -> int:
+    plan = load_valid(path)
+    t = _task(plan, args.id)
+    print(json.dumps({
+        "task": t,
+        "commands": plan["commands"],
+        "shared": plan.get("shared", []),
+        "base_branch": plan.get("base_branch"),
+        "dev_url": plan.get("dev_url"),
+    }, indent=2))
+    return 0
+
+
 def cmd_phase(path: Path, args) -> int:
     plan = load_valid(path)
     if args.name is None:
@@ -636,6 +651,35 @@ def cmd_start(path: Path, args) -> int:
     return 0
 
 
+def cmd_sync(path: Path, args) -> int:
+    plan = load_valid(path)
+    t = _task(plan, args.id)
+    if _status(t) not in ("building", "review", "fixing"):
+        raise PlanError(f"task {t['id']} is {_status(t)}; only an in-flight task can be synced")
+    root = _repo_root(path)
+    base = _require_base(plan, root)
+    wt = t.get("worktree")
+    if not wt or not Path(wt).exists():
+        raise PlanError(f"task {t['id']} has no worktree")
+    wtp = Path(wt)
+    if _porcelain(wtp):
+        raise PlanError(f"worktree {wt} has uncommitted changes; commit them before syncing")
+    behind = int(_git(wtp, "rev-list", "--count", f"HEAD..{base}").stdout.strip())
+    if behind == 0:
+        print(json.dumps({"task": t["id"], "updated": False}))
+        return 0
+    r = _git(wtp, "merge", "--no-edit", "-m", f"chore(autopilot): sync {t['id']} with {base}", base, check=False)
+    if r.returncode != 0:
+        conflicts = _git(wtp, "diff", "--name-only", "--diff-filter=U", check=False).stdout.split()
+        _git(wtp, "merge", "--abort", check=False)
+        raise PlanError(
+            f"conflict syncing {base} into {t['branch']} in: {', '.join(conflicts) or '(see git output)'}; "
+            f"sync aborted. The builder must merge {base} in its worktree and resolve the conflict."
+        )
+    print(json.dumps({"task": t["id"], "updated": True, "commits_pulled": behind}))
+    return 0
+
+
 def cmd_merge(path: Path, args) -> int:
     plan = load_valid(path)
     t = _task(plan, args.id)
@@ -710,6 +754,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max", type=int, default=None)
     p.set_defaults(fn=cmd_ready)
     sub.add_parser("summary").set_defaults(fn=cmd_summary)
+    p = sub.add_parser("show")
+    p.add_argument("id")
+    p.set_defaults(fn=cmd_show)
     p = sub.add_parser("phase")
     p.add_argument("name", nargs="?")
     p.set_defaults(fn=cmd_phase)
@@ -724,7 +771,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("id")
     p.add_argument("files", nargs="+", help="changed files, or - to read them from stdin")
     p.set_defaults(fn=cmd_scope)
-    for name, fn in (("start", cmd_start), ("merge", cmd_merge), ("reset", cmd_reset)):
+    for name, fn in (("start", cmd_start), ("sync", cmd_sync), ("merge", cmd_merge), ("reset", cmd_reset)):
         p = sub.add_parser(name)
         p.add_argument("id")
         p.set_defaults(fn=fn)

@@ -34,7 +34,30 @@ Run it from the main checkout (`~/claude-devkit`), not a worktree: the symlinks 
 
 ## What's inside
 
-### Skills (20, `plugins/devkit/skills/`)
+### Autopilot: problem statement → deployed project
+
+```
+/devkit:autopilot <problem statement text | file | URL> [--yes] [--ship] [--dir <path>]
+/devkit:autopilot --resume
+```
+
+A multi-agent build pipeline. Your main session is the orchestrator; it never writes product code.
+
+```
+intake ─► architect ─► reviewer(plan) ─► [you approve] ─► build loop ─► verify ─► [you approve] ─► ship ─► live checks
+            PLAN.md + task graph            │                 ▲   │         │                  GitHub + deploy
+                                            ▼                 │   ▼         ▼
+                          up to 4 builders in parallel ──► reviewer(task) ──► merge     reviewer(final), project-auditor,
+                          one git worktree per task      FIX → same builder, ≤3 rounds  acceptance-tester, ui-qa
+                                                                                        findings → fix tasks → build loop
+```
+
+- **Deterministic state** in `skills/autopilot/scripts/taskgraph.py` (stdlib, tested): validates the plan, proves parallel tasks own disjoint files, schedules ready tasks, creates each task's worktree from the local integration branch, syncs it before merge, and refuses merges that are unreviewed, dirty, empty or out of scope.
+- **Gates**, the only times it stops for you: intake questions, plan approval (`--yes` skips both), batched questions from blocked builders, ship approval (`--ship` pre-approves), secrets you must set yourself, and escalations after repeated failures.
+- **Quality bar**: test-first builders that run lint/typecheck/test/build before reporting; an independent reviewer that re-runs everything and refuses vacuous tests; whole-app verification in a real browser; the live URL checked after deploy.
+- Run state lives in `<project>/.autopilot/` (git-excluded) with a journal, so `--resume` picks up after a restart. Existing repos are built on a `build/<slug>` worktree and shipped as a PR; your checkout is never touched.
+
+### Skills (21, `plugins/devkit/skills/`)
 
 Namespaced as `devkit:<name>`.
 
@@ -45,6 +68,7 @@ Namespaced as `devkit:<name>`.
 | `git-workflow` | `deployment-cicd` | `node-api` | `react-frontend` |
 | `python-engineering` | `database-design` | `aws-cloud-ops` | `ai-llm-apps` |
 | `performance-optimization` | `refactoring-and-quality` | `observability-and-incidents` | `documentation` |
+| `autopilot` (user-invoked only) | | | |
 
 ### Hooks (`plugins/devkit/hooks/`)
 
@@ -62,6 +86,10 @@ Namespaced as `devkit:<name>`.
 | `devkit:project-auditor` | Real implementation status: working vs fake/placeholder vs untested; read-only. |
 | `devkit:deploy-doctor` | Diagnose Vercel / Render / PythonAnywhere deploy problems; read-only. |
 | `devkit:career-writer` | Tailor a resume or answer application questions from real projects; proposes edits only. |
+| `devkit:architect` | Autopilot: problem statement → `PLAN.md` + validated task graph with disjoint file ownership. |
+| `devkit:builder` | Autopilot: implement one task test-first in its own worktree; apply fix rounds. |
+| `devkit:reviewer` | Autopilot: independent plan / task / final review, PASS or FIX with evidence; read-only. |
+| `devkit:acceptance-tester` | Autopilot: run the demo script and acceptance criteria against the running app (local or live); read-only. |
 
 ### Commands (`plugins/devkit/commands/`)
 

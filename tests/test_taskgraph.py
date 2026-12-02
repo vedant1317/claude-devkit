@@ -307,6 +307,20 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.load()["phase_history"][-1]["phase"], "build")
         self.assertEqual(self.run_cli("phase", "partying")[0], 1)
 
+    def test_show(self):
+        code, out, _ = self.run_cli("show", "T2")
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertEqual(res["task"]["id"], "T2")
+        self.assertEqual(res["commands"]["test"], "npm test")
+        self.assertIn("package.json", res["shared"])
+        self.assertEqual(self.run_cli("show", "T9")[0], 1)
+
+    def test_schema_doc_example_is_valid(self):
+        doc = (SCRIPT.parent.parent / "references" / "plan-schema.md").read_text()
+        example = doc.split("```json", 1)[1].split("```", 1)[0]
+        self.assertEqual(tg.validate(json.loads(example)), [])
+
     def test_summary(self):
         code, out, _ = self.run_cli("summary")
         self.assertEqual(code, 0)
@@ -465,6 +479,39 @@ class GitFlowTest(unittest.TestCase):
         self.assertIn("package.json", err)
         self.assertEqual(self.git("status", "--porcelain"), "")  # merge aborted
         self.assertEqual(self.status("T2")["status"], "review")
+
+    def test_sync_brings_base_into_task_branch(self):
+        self.build_and_merge("T0", "src/core/a.ts")
+        _, o1, _ = self.cli("start", "T1")
+        _, o2, _ = self.cli("start", "T2")
+        wt1, wt2 = json.loads(o1)["worktree"], json.loads(o2)["worktree"]
+        self.commit_in(wt1, "src/api/x.ts", "x\n", "feat: api")
+        self.commit_in(wt2, "src/ui/y.tsx", "y\n", "feat: ui")
+        self.cli("set", "T1", "status=review")
+        self.assertEqual(self.cli("merge", "T1")[0], 0)
+        code, out, err = self.cli("sync", "T2")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(json.loads(out)["updated"])
+        self.assertTrue((Path(wt2) / "src/api/x.ts").exists())
+        # already up to date the second time
+        self.assertFalse(json.loads(self.cli("sync", "T2")[1])["updated"])
+        # scope still only counts T2's own changes after the sync merge
+        self.cli("set", "T2", "status=review")
+        self.assertEqual(self.cli("merge", "T2")[0], 0)
+
+    def test_sync_conflict_is_aborted(self):
+        self.build_and_merge("T0", "src/core/a.ts")
+        _, o1, _ = self.cli("start", "T1")
+        _, o2, _ = self.cli("start", "T2")
+        wt2 = json.loads(o2)["worktree"]
+        self.commit_in(json.loads(o1)["worktree"], "package.json", '{"a":1}\n', "chore: a")
+        self.commit_in(wt2, "package.json", '{"b":2}\n', "chore: b")
+        self.cli("set", "T1", "status=review")
+        self.cli("merge", "T1")
+        code, _, err = self.cli("sync", "T2")
+        self.assertEqual(code, 1)
+        self.assertIn("package.json", err)
+        self.assertEqual(self.git("status", "--porcelain", cwd=wt2), "")
 
     def test_reset_discards_task_work(self):
         _, out, _ = self.cli("start", "T0")

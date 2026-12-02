@@ -10,8 +10,8 @@
     {
       "name": "devkit",
       "source": "./plugins/devkit",
-      "description": "Engineering handbook skills, safety hooks (.env protection, no AI attribution, prompt secret guard), review/QA/deploy/career agents, workflow commands and the context7 docs MCP.",
-      "version": "2.0.0"
+      "description": "Engineering handbook skills, safety hooks (.env protection, no AI attribution, prompt secret guard), review/QA/deploy/career agents, workflow commands, the autopilot multi-agent build pipeline and the context7 docs MCP.",
+      "version": "2.1.0"
     },
     {
       "name": "devkit-cloud",
