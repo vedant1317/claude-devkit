@@ -29,10 +29,31 @@ LABELS = ("secret", "api key", "apikey", "token", "password")
 WINDOW = 40
 
 
+MAX_TOKEN_LEN = 128
+SEGMENT = re.compile(r"[A-Z][a-z]+|[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
+
+
 def _mixed(token: str) -> bool:
     return (any(c.isupper() for c in token)
             and any(c.islower() for c in token)
-            and any(c.isdigit() for c in token))
+            and sum(c.isdigit() for c in token) >= 2)
+
+
+def _identifier_shaped(token: str) -> bool:
+    """True for camelCase / kebab / snake identifiers made of word-like segments.
+
+    Random secrets flip case every character or two, so most of their letters
+    sit in short segments; identifiers keep most letters in words of 3+ chars
+    that are lowercase or Capitalized.
+    """
+    letters = wordy = 0
+    for seg in SEGMENT.findall(token):
+        if seg.isdigit():
+            continue
+        letters += len(seg)
+        if len(seg) >= 3 and (seg.islower() or (seg[0].isupper() and seg[1:].islower())):
+            wordy += len(seg)
+    return letters > 0 and wordy / letters >= 0.7
 
 
 def detect_secret(prompt: str) -> Optional[str]:
@@ -44,7 +65,10 @@ def detect_secret(prompt: str) -> Optional[str]:
             return kind
     lowered = prompt.lower()
     for m in TOKEN.finditer(prompt):
-        if not _mixed(m.group()):
+        tok = m.group()
+        if len(tok) > MAX_TOKEN_LEN or not _mixed(tok) or _identifier_shaped(tok):
+            continue
+        if lowered[max(0, m.start() - 7):m.start()] == "base64,":
             continue
         near = lowered[max(0, m.start() - WINDOW):m.start()] + " " + lowered[m.end():m.end() + WINDOW]
         if any(label in near for label in LABELS):

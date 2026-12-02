@@ -3,13 +3,29 @@
 All secret-looking values are assembled at runtime so no real-looking
 literal ever lands in the repo.
 """
+import random
 import unittest
 
 from hook_helpers import run_hook
 
 HOOK = "prompt_secret_guard.py"
 
-MIXED_TOKEN = "Ab1" * 9  # 27 chars: upper + lower + digit
+
+
+def fake_token(length=27, seed=11):
+    """Deterministic random-looking token: mixed case, 3+ digits, one underscore."""
+    rng = random.Random(seed)
+    alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    while True:
+        chars = [rng.choice(alphabet) for _ in range(length)]
+        chars[rng.randrange(3, length - 3)] = "_"
+        tok = "".join(chars)
+        if (any(c.isupper() for c in tok) and any(c.islower() for c in tok)
+                and sum(c.isdigit() for c in tok) >= 3):
+            return tok
+
+
+MIXED_TOKEN = fake_token()
 
 
 def prompt(text):
@@ -51,6 +67,20 @@ class PromptSecretGuardTest(unittest.TestCase):
 
     def test_flags_label_before_value(self):
         self.assertBlocked("api secret: " + MIXED_TOKEN)
+
+    def test_flags_cloudinary_shaped_credentials(self):
+        self.assertBlocked("123456789012345" + " api key " + fake_token(27, 5) + " api secret myapp key name")
+
+    def test_allows_identifiers_near_label_words(self):
+        for text in (
+            "fix getAccessTokenFromRefresh2 token handling",
+            "the token refreshFlowHandlerV2ForSessions needs a fix",
+            "password reset uses validateUserPasswordHashV2Async",
+            "my-super-long-component-name-Test2 token",
+            "token data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAA" * 6,
+        ):
+            with self.subTest(text=text[:40]):
+                self.assertAllowed(prompt(text))
 
     def test_allows_unlabelled_mixed_token(self):
         self.assertAllowed(prompt("build id " + MIXED_TOKEN + " finished fine"))
