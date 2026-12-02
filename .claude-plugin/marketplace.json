@@ -1,0 +1,13 @@
+{
+  "name": "claude-devkit",
+  "owner": { "name": "Vedant Walunj" },
+  "metadata": { "description": "Personal Claude Code setup: engineering handbook skills, safety hooks and MCP servers." },
+  "plugins": [
+    {
+      "name": "devkit",
+      "source": "./plugins/devkit",
+      "description": "Engineering handbook skills, .env protection hook, preflight command and docs MCP.",
+      "version": "1.0.0"
+    }
+  ]
+}
