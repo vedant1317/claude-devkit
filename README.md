@@ -1,6 +1,6 @@
 # claude-devkit
 
-My personal Claude Code setup as a plugin marketplace: one `git clone`-free install that gives any machine my engineering handbook skills, safety hooks, slash commands and MCP servers.
+My personal Claude Code setup as a plugin marketplace: engineering handbook skills, safety hooks, agents, slash commands, rules and MCP servers, installable on any machine.
 
 ## Install
 
@@ -10,31 +10,101 @@ claude plugin install devkit@claude-devkit
 ```
 
 Local checkout instead of GitHub: `claude plugin marketplace add ~/claude-devkit`.
+Update after pushing: `claude plugin marketplace update claude-devkit && claude plugin update devkit@claude-devkit`.
 
-Update after pushing changes: `claude plugin marketplace update claude-devkit && claude plugin update devkit@claude-devkit`.
+After installing, move `~/.claude/skills` aside (e.g. `mv ~/.claude/skills ~/.claude/skills.bak`) so the same skills don't load twice.
 
-## What's inside (`plugins/devkit/`)
+**Optional cloud MCPs:** `claude plugin install devkit-cloud@claude-devkit`. Set these in your shell profile (never in the repo):
 
-| Part | Path | What it does |
+| Variable | Used by |
+|---|---|
+| `RENDER_API_KEY` | render |
+| `MDB_MCP_CONNECTION_STRING` | mongodb |
+
+**Rules** (plugins can't ship rules, so they are symlinked into `~/.claude/rules/` as `devkit-<name>.md`):
+
+```bash
+scripts/install-rules.sh             # install
+scripts/install-rules.sh --uninstall # remove
+```
+
+## What's inside
+
+### Skills (20, `plugins/devkit/skills/`)
+
+Namespaced as `devkit:<name>`.
+
+| Skill | Skill | Skill | Skill |
+|---|---|---|---|
+| `handbook` (router) | `project-bootstrap` | `codebase-onboarding` | `feature-extension` |
+| `debugging` | `code-review-standards` | `testing-and-validation` | `security-baseline` |
+| `git-workflow` | `deployment-cicd` | `node-api` | `react-frontend` |
+| `python-engineering` | `database-design` | `aws-cloud-ops` | `ai-llm-apps` |
+| `performance-optimization` | `refactoring-and-quality` | `observability-and-incidents` | `documentation` |
+
+### Hooks (`plugins/devkit/hooks/`)
+
+| Hook | Event | What it does |
 |---|---|---|
-| Skills (20) | `skills/` | Engineering handbook: `handbook` (router), `project-bootstrap`, `codebase-onboarding`, `feature-extension`, `debugging`, `code-review-standards`, `testing-and-validation`, `security-baseline`, `git-workflow`, `deployment-cicd`, `node-api`, `react-frontend`, `python-engineering`, `database-design`, `aws-cloud-ops`, `ai-llm-apps`, `performance-optimization`, `refactoring-and-quality`, `observability-and-incidents`, `documentation`. Plugin skills are namespaced, e.g. `devkit:debugging`. |
-| Command | `commands/preflight.md` | `/devkit:preflight [base]` — self-review the diff, scan for secrets, run tests, give a push verdict. |
-| Hook | `hooks/protect_env.py` | Blocks Read/Edit/Write/Grep/Bash on real `.env*` files (`.env.example`, `.sample`, `.template` stay allowed). |
-| MCP | `.mcp.json` | `context7` — up-to-date library docs. |
+| `protect_env.py` | PreToolUse (Read/Edit/MultiEdit/Write/Grep/Bash) | Blocks access to real `.env*` files; `.env.example`, `.sample`, `.template` stay allowed. |
+| `no_ai_attribution.py` | PreToolUse (Bash) | Blocks git commits and PR text containing `Co-Authored-By` or "Generated with Claude Code" style attribution. |
+| `prompt_secret_guard.py` | UserPromptSubmit | Blocks prompts that contain what looks like a secret (e.g. an `AKIA...` key). Add `#allow-secret` to the prompt to send it anyway; rotate the secret if it was shared. |
+
+### Agents (`plugins/devkit/agents/`)
+
+| Agent | Use it for |
+|---|---|
+| `ui-qa` | Verify UI changes in the browser at 375/768/1440px, light/dark; read-only. |
+| `project-auditor` | Real implementation status: working vs fake/placeholder vs untested; read-only. |
+| `deploy-doctor` | Diagnose Vercel / Render / PythonAnywhere deploy problems; read-only. |
+| `career-writer` | Tailor a resume or answer application questions from real projects; proposes edits only. |
+
+### Commands (`plugins/devkit/commands/`)
+
+| Command | What it does |
+|---|---|
+| `/devkit:preflight [base]` | Self-review the diff, scan for secrets, run tests, give a push verdict. |
+| `/devkit:audit [path] [--write]` | Audit a project's real status via `project-auditor`. |
+| `/devkit:apply <JD> [question]` | Match a job description to your best 2 projects; answer or draft an email via `career-writer`. |
+| `/devkit:ship-repo [name] [--public]` | Create a private GitHub repo and push, with secret scan and no attribution. |
+| `/devkit:kickoff <problem>` | Clarify a hackathon/college/internship task, then write `PLAN.md`. |
+| `/devkit:handoff` | Write `PROGRESS.md` so the next session can resume. |
+| `/devkit:study-notes <syllabus> [paper] [marks]` | Turn a syllabus and past papers into exam notes. |
+
+### Rules (7, `rules/`)
+
+| File | Covers |
+|---|---|
+| `git-attribution.md` | No AI attribution in commits/PRs. |
+| `handoff.md` | Read `PROGRESS.md` at start; keep it current. |
+| `secrets.md` | Never echo, read or commit secrets. |
+| `shared-repo.md` | Don't touch others' changes; no bare `git stash`; use worktrees. |
+| `stack-frontend.md` | JS/TS conventions (scoped to `*.js/jsx/ts/tsx`). |
+| `stack-python.md` | Python conventions (scoped to `*.py`, `pyproject.toml`). |
+| `ui-taste.md` | No AI-looking UI; real hero visuals; purposeful motion. |
+
+### MCP servers
+
+| Plugin | Server | Notes |
+|---|---|---|
+| devkit | `context7` | Up-to-date library docs. |
+| devkit-cloud | `vercel` | OAuth on first use. |
+| devkit-cloud | `render` | Needs `RENDER_API_KEY`. |
+| devkit-cloud | `mongodb` | `mongodb-mcp-server` pinned to `3.3.0`, `--readOnly`; needs `MDB_MCP_CONNECTION_STRING`. The pin does not auto-update: bump it manually in `plugins/devkit-cloud/.mcp.json`. |
 
 ## Adding things
 
-- **Skill:** `plugins/devkit/skills/<name>/SKILL.md` with `name` + `description` frontmatter. Use `description: >-` for multi-line descriptions — an unquoted `: ` inside breaks the YAML and the description is silently dropped.
-- **MCP server:** add an entry to `plugins/devkit/.mcp.json`. Use `${ENV_VAR}` for tokens; never commit secrets.
+- **Skill:** `plugins/devkit/skills/<name>/SKILL.md` with `name` + `description` frontmatter. Use `description: >-` for multi-line descriptions: an unquoted `: ` inside breaks the YAML and the description is silently dropped.
+- **MCP server:** add an entry to the plugin's `.mcp.json`. Use `${ENV_VAR}` for tokens; never commit secrets.
 - **Hook:** add to `plugins/devkit/hooks/hooks.json`; reference scripts via `${CLAUDE_PLUGIN_ROOT}`.
-- Bump `version` in `plugin.json` and `marketplace.json`, then check with:
+- Bump `version` in `plugin.json` and `marketplace.json`, then validate:
 
 ```bash
-claude plugin validate plugins/devkit && claude plugin validate .
+claude plugin validate plugins/devkit && claude plugin validate plugins/devkit-cloud && claude plugin validate .
 ```
 
-## Testing the hook
+## Testing
 
 ```bash
-echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"}}' | python3 plugins/devkit/hooks/protect_env.py; echo "exit=$?"   # expect 2
+python3 -m unittest discover -s tests -v
 ```
