@@ -1,12 +1,22 @@
 {
   "name": "claude-devkit",
-  "owner": { "name": "Vedant Walunj" },
-  "metadata": { "description": "Personal Claude Code setup: engineering handbook skills, safety hooks and MCP servers." },
+  "owner": {
+    "name": "Vedant Walunj"
+  },
+  "metadata": {
+    "description": "Personal Claude Code setup: engineering handbook skills, safety hooks and MCP servers."
+  },
   "plugins": [
     {
       "name": "devkit",
       "source": "./plugins/devkit",
       "description": "Engineering handbook skills, .env protection hook, preflight command and docs MCP.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "devkit-cloud",
+      "source": "./plugins/devkit-cloud",
+      "description": "Opt-in cloud MCP servers: Vercel (OAuth on first use), Render (needs RENDER_API_KEY) and MongoDB read-only (needs MDB_MCP_CONNECTION_STRING). Kept separate from devkit so a missing token never affects the core plugin.",
       "version": "1.0.0"
     }
   ]

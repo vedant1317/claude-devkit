@@ -1,0 +1,7 @@
+{
+  "name": "devkit-cloud",
+  "version": "1.0.0",
+  "description": "Opt-in cloud MCP servers: Vercel (OAuth on first use), Render (needs RENDER_API_KEY) and MongoDB read-only (needs MDB_MCP_CONNECTION_STRING). Kept separate from devkit so a missing token never affects the core plugin.",
+  "author": { "name": "Vedant Walunj" },
+  "repository": "https://github.com/vedant1317/claude-devkit"
+}
