@@ -88,6 +88,10 @@ class PromptSecretGuardTest(unittest.TestCase):
     def test_allows_git_sha(self):
         self.assertAllowed(prompt("token refresh landed in " + "a1b2c3d4e5" * 4))
 
+    def test_allows_mongo_placeholder_uris(self):
+        self.assertAllowed(prompt("mongodb+srv://" + "<db_username>:<db_password>" + "@cluster0.example.net"))
+        self.assertAllowed(prompt("mongodb+srv://" + "user:${MONGO_PASSWORD}" + "@host"))
+
     def test_allows_uuid_and_url(self):
         self.assertAllowed(prompt("session 8f951c62-11a8-40fb-9879-e896a50b170e"))
         self.assertAllowed(prompt("https://sentinel-rx-two.vercel.app/"))

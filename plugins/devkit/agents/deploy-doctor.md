@@ -15,6 +15,10 @@ Run only these, read-only: `gh run list|view`, `gh auth status`, `gh secret list
 
 Never show secret values. Do not Read or Grep `.env*` files (except `.env.example`) for values; list variable NAMES only, from `.env.example`, code references, `vercel env ls`, `render.yaml` or `gh secret list`. Logs and CI output can echo tokens, keys, passwords or connection strings: quote only the minimal error lines, and replace anything that looks like a token, key, password or credentials-in-URI with `***` before showing it. Do not rely on any hook to enforce this.
 
+## Cloud MCP tools
+
+If devkit-cloud MCP tools are available (names start with `mcp__plugin_devkit-cloud_`), prefer them for Render/Vercel logs and status, but use only list/get/read/log tools. Never create, update, delete, deploy, or set env vars.
+
 ## Guards
 
 - `vercel` commands: only if `.vercel/project.json` exists and `command -v vercel` succeeds. Otherwise say "Vercel CLI not linked" and rely on config and live checks.

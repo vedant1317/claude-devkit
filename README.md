@@ -12,9 +12,11 @@ claude plugin install devkit@claude-devkit
 Local checkout instead of GitHub: `claude plugin marketplace add ~/claude-devkit`.
 Update after pushing: `claude plugin marketplace update claude-devkit && claude plugin update devkit@claude-devkit`.
 
+Prerequisite for PDF rendering checks (career-writer, compiled resume pages): `brew install poppler`.
+
 After installing, move `~/.claude/skills` aside (e.g. `mv ~/.claude/skills ~/.claude/skills.bak`) so the same skills don't load twice.
 
-**Optional cloud MCPs:** `claude plugin install devkit-cloud@claude-devkit`. Set these in your shell profile (never in the repo):
+**Optional cloud MCPs:** `claude plugin install devkit-cloud@claude-devkit`. Set these in your shell profile (never in the repo). The config uses `${VAR:-}` defaults, so an unset variable does not break the other servers; that server just fails to authenticate:
 
 | Variable | Used by |
 |---|---|
@@ -28,13 +30,15 @@ scripts/install-rules.sh             # install
 scripts/install-rules.sh --uninstall # remove
 ```
 
+Run it from the main checkout (`~/claude-devkit`), not a worktree: the symlinks are absolute.
+
 ## What's inside
 
 ### Skills (20, `plugins/devkit/skills/`)
 
 Namespaced as `devkit:<name>`.
 
-| Skill | Skill | Skill | Skill |
+|  |  |  |  |
 |---|---|---|---|
 | `handbook` (router) | `project-bootstrap` | `codebase-onboarding` | `feature-extension` |
 | `debugging` | `code-review-standards` | `testing-and-validation` | `security-baseline` |
@@ -48,16 +52,16 @@ Namespaced as `devkit:<name>`.
 |---|---|---|
 | `protect_env.py` | PreToolUse (Read/Edit/MultiEdit/Write/Grep/Bash) | Blocks access to real `.env*` files; `.env.example`, `.sample`, `.template` stay allowed. |
 | `no_ai_attribution.py` | PreToolUse (Bash) | Blocks git commits and PR text containing `Co-Authored-By` or "Generated with Claude Code" style attribution. |
-| `prompt_secret_guard.py` | UserPromptSubmit | Blocks prompts that contain what looks like a secret (e.g. an `AKIA...` key). Add `#allow-secret` to the prompt to send it anyway; rotate the secret if it was shared. |
+| `prompt_secret_guard.py` | UserPromptSubmit | Blocks prompts that contain what looks like a secret (e.g. an `AKIA...` key). A blocked prompt is discarded, not sent: re-send it with `#allow-secret` added to send it anyway; rotate the secret if it was shared. |
 
 ### Agents (`plugins/devkit/agents/`)
 
-| Agent | Use it for |
+| Agent (invoke as) | Use it for |
 |---|---|
-| `ui-qa` | Verify UI changes in the browser at 375/768/1440px, light/dark; read-only. |
-| `project-auditor` | Real implementation status: working vs fake/placeholder vs untested; read-only. |
-| `deploy-doctor` | Diagnose Vercel / Render / PythonAnywhere deploy problems; read-only. |
-| `career-writer` | Tailor a resume or answer application questions from real projects; proposes edits only. |
+| `devkit:ui-qa` | Verify UI changes in the browser at 375/768/1440px, light/dark; read-only. |
+| `devkit:project-auditor` | Real implementation status: working vs fake/placeholder vs untested; read-only. |
+| `devkit:deploy-doctor` | Diagnose Vercel / Render / PythonAnywhere deploy problems; read-only. |
+| `devkit:career-writer` | Tailor a resume or answer application questions from real projects; proposes edits only. |
 
 ### Commands (`plugins/devkit/commands/`)
 
@@ -76,9 +80,9 @@ Namespaced as `devkit:<name>`.
 | File | Covers |
 |---|---|
 | `git-attribution.md` | No AI attribution in commits/PRs. |
-| `handoff.md` | Read `PROGRESS.md` at start; keep it current. |
+| `handoff.md` | Read `PROGRESS.md` for context at start; resume only if asked; keep it current. |
 | `secrets.md` | Never echo, read or commit secrets. |
-| `shared-repo.md` | Don't touch others' changes; no bare `git stash`; use worktrees. |
+| `shared-repo.md` | Don't touch others' (other sessions/teammates) changes; no bare `git stash`; use worktrees. |
 | `stack-frontend.md` | JS/TS conventions (scoped to `*.js/jsx/ts/tsx`). |
 | `stack-python.md` | Python conventions (scoped to `*.py`, `pyproject.toml`). |
 | `ui-taste.md` | No AI-looking UI; real hero visuals; purposeful motion. |

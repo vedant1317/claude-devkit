@@ -20,7 +20,7 @@ PATTERNS = [
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36}")),
     ("GitHub token", re.compile(r"github_pat_[A-Za-z0-9_]{40,}")),
     ("Razorpay key", re.compile(r"rzp_(?:live|test)_[A-Za-z0-9]{14,}")),
-    ("MongoDB URI with password", re.compile(r"mongodb(?:\+srv)?://[^:\s/]+:[^@\s]+@")),
+    ("MongoDB URI with password", re.compile(r"mongodb(?:\+srv)?://[^:\s/]+:(?![<$*{])[^@\s]+@")),
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
 
