@@ -50,6 +50,25 @@ class NoAiAttributionTest(unittest.TestCase):
     def test_blocks_in_chained_command(self):
         self.assertBlocked(bash('git add . && git commit -m "x\n%s"' % TRAILER))
 
+    def test_blocks_newline_separated_commit(self):
+        self.assertBlocked(bash('git add .\ngit commit -m "x\n%s"' % TRAILER))
+
+    def test_blocks_background_separated_commit(self):
+        self.assertBlocked(bash('git add . & git commit -m "x\n%s"' % TRAILER))
+
+    def test_blocks_git_global_options(self):
+        self.assertBlocked(bash('git -c user.name=a commit -m "x\n%s"' % TRAILER))
+        self.assertBlocked(bash('git --no-pager commit -m "x\n%s"' % TRAILER))
+        self.assertBlocked(bash('git -C repo commit -m "x\n%s"' % TRAILER))
+
+    def test_blocks_subshell_commit(self):
+        self.assertBlocked(bash('(git commit -m "x\n%s")' % TRAILER))
+        self.assertBlocked(bash('{ git commit -m "x\n%s"; }' % TRAILER))
+        self.assertBlocked(bash('echo $(git commit -m "x\n%s")' % TRAILER))
+
+    def test_allows_amend_no_edit(self):
+        self.assertAllowed(bash("git commit --amend --no-edit"))
+
     def test_allows_plain_commit(self):
         self.assertAllowed(bash('git commit -m "feat: add radio"'))
 

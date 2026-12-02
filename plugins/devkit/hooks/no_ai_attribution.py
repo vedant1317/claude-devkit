@@ -18,11 +18,11 @@ ATTRIBUTION_RE = re.compile(
     r"|generated with \[?claude code",
     re.IGNORECASE,
 )
-SEGMENT_SPLIT_RE = re.compile(r"&&|\|\||;|\|")
-COMMIT_RE = re.compile(
-    r"^\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+\S+\s+)?commit\b|^\s*gh\s+pr\s+(?:create|edit)\b"
-)
-GIT_COMMIT_RE = re.compile(r"^\s*(?:\w+=\S*\s+)*git\s+(?:-C\s+\S+\s+)?commit\b")
+SEGMENT_SPLIT_RE = re.compile(r"&&|\|\||[;|&\n(`]")
+_PREFIX = r"^\s*(?:\$\(|[({])*\s*(?:\w+=\S*\s+)*"
+_GIT_COMMIT = r"git(?:\s+(?:-C\s+\S+|-c\s+\S+|--\S+))*\s+commit\b"
+GIT_COMMIT_RE = re.compile(_PREFIX + _GIT_COMMIT)
+COMMIT_RE = re.compile(_PREFIX + "(?:" + _GIT_COMMIT + r"|gh\s+pr\s+(?:create|edit)\b)")
 
 
 def find_attribution(text: str) -> Optional[str]:
