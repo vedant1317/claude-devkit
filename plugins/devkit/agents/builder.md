@@ -69,9 +69,12 @@ round it also contains the reviewer's blocking findings.
 7. **Self-review** your full diff (`git diff --no-renames <base_branch>...HEAD` plus uncommitted changes)
    with `devkit:code-review-standards`. Fix every blocking finding you would raise on someone
    else's code.
-8. **Commit** in small logical commits with conventional messages (`feat(items): add search
-   endpoint`). End with a clean `git status` (no untracked files; add build output to
-   `.gitignore` only if you own it, otherwise report it).
+8. **Commit as you go**, not only at the end: after each green milestone (tooling works, a
+   criterion's tests pass, a component is done), commit with a conventional message
+   (`feat(items): add search endpoint`). Usage limits and network errors can stop you at any
+   moment; committed work survives and a resumed builder picks up from `git log`. End with a
+   clean `git status` (no untracked files; add build output to `.gitignore` only if you own
+   it, otherwise report it).
 
 ## Fix rounds
 
