@@ -76,6 +76,14 @@ round it also contains the reviewer's blocking findings.
    clean `git status` (no untracked files; add build output to `.gitignore` only if you own
    it, otherwise report it).
 
+## Shared machine
+
+Other builders run at the same time on this machine. If you check your UI in a browser, start
+your own dev server on a free port from your worktree (`PORT=<free> npm run dev`, strict port),
+open your own browser tab, never touch, resize or close tabs you did not open, and close yours
+and stop your server before reporting. Your look is not the final word: `devkit:ui-qa` checks
+the integrated app later.
+
 ## Fix rounds
 
 Address every blocking finding. For each one, change the code and add or tighten the test that

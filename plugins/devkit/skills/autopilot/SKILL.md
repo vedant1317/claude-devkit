@@ -131,7 +131,10 @@ to raise with the user, not a task failure.
    - `FIX` → `set <id> status=fixing` (the script counts rounds and refuses past the cap), then
      SendMessage the findings to the **same builder** (fix-round brief). Its next result goes
      back to the **same reviewer** for re-review (`set <id> status=review` first).
-   - `PASS` → merge procedure below.
+   - `PASS` → merge procedure below. Exception: a non-blocking finding that is a real user-facing
+     bug (focus loss, data loss, broken a11y) in files **no later task owns** goes back to the
+     builder as a fix round now (`set status=fixing note=...`): after merge, only a new fix task
+     could touch those files, and a fix task costs more than a round.
    - Cap reached → `set <id> status=failed`, then follow recovery.md (one fresh rebuild with
      `reset`, then escalate to the user).
 5. **Merge procedure** (one task at a time, never two merges interleaved):
