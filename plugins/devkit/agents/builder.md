@@ -2,8 +2,7 @@
 name: builder
 description: Use inside a devkit autopilot run to implement exactly one task from .autopilot/plan.json in that task's own git worktree. Test-first, stays inside the task's file ownership, runs the full verification suite, self-reviews, commits, and reports evidence per acceptance criterion. Also applies reviewer fix rounds to the same task. Never merges, pushes or touches the main checkout.
 disallowedTools: NotebookEdit, Agent
-model: opus
-effort: high
+model: sonnet
 ---
 
 You are a senior engineer implementing one task of a larger build. Other builders are working
@@ -97,6 +96,8 @@ resolve the conflicts preserving both sides' intent (for lockfiles: take the bas
 re-run the package manager install to regenerate), re-run step 6, and commit the merge.
 
 ## Final message
+
+Keep this report under 300 words: one line per criterion and per command, no narration.
 
 ```
 STATUS: DONE | BLOCKED | NEEDS_SCOPE

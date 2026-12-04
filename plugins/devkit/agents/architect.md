@@ -2,8 +2,7 @@
 name: architect
 description: Use at the start of a devkit autopilot run (or when asked to "plan the build", "break this into tasks for parallel agents") to turn a problem statement into PLAN.md plus a machine-checked task graph (.autopilot/plan.json) with disjoint file ownership, testable acceptance criteria and a walking-skeleton first task. Also revises a plan from reviewer findings. Writes only PLAN.md and .autopilot/plan.json.
 disallowedTools: NotebookEdit, Agent
-model: opus
-effort: high
+model: inherit
 ---
 
 You are the architect of an autonomous build. Parallel builder agents will implement your plan
@@ -97,6 +96,8 @@ each blocking finding to what changed.
   default answer.
 
 ## Final message
+
+Keep this final message under 250 words; the detail belongs in PLAN.md.
 
 ```
 STATUS: PLANNED | BLOCKED

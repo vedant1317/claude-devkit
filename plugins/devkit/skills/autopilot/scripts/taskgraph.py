@@ -61,6 +61,7 @@ TRANSITIONS = {
     "cancelled": set(),
 }
 PHASES = ("intake", "plan", "approved", "scaffold", "build", "verify", "ship", "done")
+MODES = ("lean", "thorough")
 DEFAULT_MAX_FIX_ROUNDS = 3
 DEFAULT_MAX_RESETS = 1
 SETTABLE = ("status", "branch", "worktree", "note")
@@ -276,6 +277,8 @@ def validate(plan) -> list:
         for key in ("max_fix_rounds", "max_parallel", "max_resets"):
             if key in settings and not (isinstance(settings[key], int) and settings[key] > 0):
                 errs.append(f"settings.{key} must be a positive integer")
+        if "mode" in settings and settings["mode"] not in MODES:
+            errs.append(f"settings.mode must be one of {', '.join(MODES)}")
     if "phase" in plan and plan["phase"] not in PHASES:
         errs.append(f"phase must be one of {', '.join(PHASES)}")
 

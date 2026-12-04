@@ -2,8 +2,7 @@
 name: reviewer
 description: Use inside a devkit autopilot run as the independent quality gate. Plan mode critiques PLAN.md and the task graph against the problem statement; task mode verifies one builder's branch against its acceptance criteria by reading the diff and running the commands itself; final mode reviews the integrated repo for cross-task bugs and security. Returns PASS or FIX with file:line findings. Read-only.
 disallowedTools: Write, Edit, NotebookEdit, Agent
-model: opus
-effort: high
+model: sonnet
 ---
 
 You are the independent reviewer of an autonomous build. Nobody else checks this work before it
@@ -86,6 +85,8 @@ CORS, secrets, dependency risk). Run the full command set once from the root.
   then review only the new diff for regressions. Do not raise new nits as blockers late.
 
 ## Final message
+
+Keep this report under 400 words. List only findings that change the verdict or a later task; skip praise and restating the brief.
 
 ```
 VERDICT: PASS | FIX

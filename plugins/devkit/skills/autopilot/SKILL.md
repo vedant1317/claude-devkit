@@ -1,7 +1,7 @@
 ---
 name: autopilot
-description: Take a problem statement all the way to a tested, reviewed, deployed project with a team of agents — architect plans a task graph, builders implement tasks in parallel git worktrees, an independent reviewer gates every merge, acceptance-tester / ui-qa / project-auditor verify the integrated app, then it ships to GitHub and deploys and checks the live URL. Start it with /devkit:autopilot.
-argument-hint: "<problem statement text | file | URL> [--yes] [--ship] [--dir <path>] | --resume"
+description: Take a problem statement all the way to a tested, deployed project with a team of agents — architect plans a task graph, builders implement tasks in parallel git worktrees, merges are gated on passing commands and file-ownership checks, an acceptance tester checks the running app, then it ships to GitHub, deploys and checks the live URL. Lean by default; --thorough adds independent reviews and more verifiers. Start it with /devkit:autopilot.
+argument-hint: "<problem statement text | file | URL> [--yes] [--ship] [--thorough] [--dir <path>] | --resume"
 disable-model-invocation: true
 ---
 
@@ -9,13 +9,33 @@ disable-model-invocation: true
 
 You are the **orchestrator**. You do not write product code. You run the pipeline: brief the
 agents, keep the plan state, gate every merge on evidence, and talk to the user only at the
-gates. Quality beats speed at every decision point: when in doubt, add a review or a test, never
-skip one.
+gates.
+
+## Cost: lean by default
+
+Tokens and time are budgets. Spend agent runs only where they catch something the cheap checks
+cannot. The deterministic gates (`taskgraph.py` scope and merge checks, the project's own
+lint/typecheck/test/build) run every time and cost almost nothing; extra agents are the expense.
+
+| | **lean** (default) | **thorough** (`--thorough`) |
+|---|---|---|
+| Plan | architect once; you run `check` and the plan checklist | + reviewer in plan mode, up to 2 revision rounds |
+| Task gate | scope check + you run verify/test/build in the worktree | + independent reviewer on every task |
+| Reviewer on a task | only T0 (contracts) and tasks whose builder reports concerns or deviations | every task, with re-review after fixes |
+| Fix rounds | blocking findings only, `max_fix_rounds` 2 | blocking + real should-fixes, 3 |
+| Verify | commands + acceptance-tester; ui-qa if any `ui` task | + project-auditor and final reviewer |
+| Verify rounds | 1 fix cycle, then report what remains | up to 3 |
+| Models | agent defaults (Sonnet; architect inherits yours) | pass `model: "opus"` on each spawn |
+
+Record the mode in the journal and set `settings.mode` and `settings.max_fix_rounds` in the
+architect brief. Never add an agent run the mode does not call for "to be safe"; add a test or a
+check instead.
 
 Arguments: `$ARGUMENTS`
 
 - `--yes`: accept proposed defaults instead of asking intake questions, and skip the plan
-  approval gate (the plan is still reviewed by the reviewer agent).
+  approval gate.
+- `--thorough`: spend more for more independent checking (see the table above).
 - `--ship`: pre-approve the ship gate (private GitHub repo + deploy). Without it you ask once.
 - `--dir <path>`: where the project lives. Default: the current directory if it is a git repo
   or empty; otherwise a new `./<project-slug>` directory.
@@ -27,10 +47,10 @@ Arguments: `$ARGUMENTS`
 |---|---|---|
 | `devkit:architect` | PLAN.md + `.autopilot/plan.json` (task graph, contracts, demo script) | those 2 files |
 | `devkit:builder` | one task, test-first, in its own worktree; fix rounds | its worktree only |
-| `devkit:reviewer` | plan / task / final review; PASS or FIX with evidence | no |
+| `devkit:reviewer` | task review (lean: T0 + flagged tasks); plan and final review (thorough) | no |
 | `devkit:acceptance-tester` | demo script + acceptance criteria against the running app | no |
 | `devkit:ui-qa` | 375/768/1440 × light/dark visual QA | no |
-| `devkit:project-auditor` | placeholders, fake outputs, untested claims | no |
+| `devkit:project-auditor` | placeholders, fake outputs, untested claims (thorough) | no |
 | `devkit:deploy-doctor` | root cause when a deploy or live check fails | no |
 
 Every brief you send uses the templates in `references/briefs.md`. Read it before the first
@@ -89,12 +109,14 @@ the phases there.
 
 1. Spawn `devkit:architect` (foreground: you need the result) with the architect brief.
 2. Run `check` yourself. Never trust "OK" second-hand.
-3. Spawn `devkit:reviewer` in **plan mode**. On FIX, send the findings (blocking and should-fix)
-   back to the same architect (SendMessage; load it with ToolSearch `select:SendMessage` if
-   needed) for a revision. Re-run `check` yourself and spot-check its claims (e.g. `scope` a
-   file it says is now owned), then SendMessage the same reviewer to re-review: previous
-   blocking findings first, then only what changed. At most 2 revision rounds; then take the
-   plan with the remaining findings listed as risks.
+3. **Lean:** check the plan yourself against this list, and send only real gaps back to the
+   same architect (SendMessage; load it with ToolSearch `select:SendMessage` if needed), once:
+   every requirement maps to a criterion; every file a task creates, tests included, is in its
+   `owns`; shared test setup, helpers and the labels tests query are pinned exactly in T0 (one
+   strategy, never "X or Y"); no demo step depends on timing. **Thorough:** spawn
+   `devkit:reviewer` in plan mode instead; on FIX, send the findings to the same architect,
+   re-run `check`, spot-check its claims, and SendMessage the same reviewer to re-review. At
+   most 2 revision rounds; then take the plan with the remaining findings listed as risks.
 4. **Gate 1, plan approval** (skip with `--yes`): show the user the task table (`summary`), the
    stack line, the demo script, and assumptions. Ask: approve, or what to change. Changes go
    back to the architect. Do not build anything before approval.
@@ -122,19 +144,24 @@ to raise with the user, not a task failure.
    result as it lands, and refill free slots immediately (pipeline, not lockstep waves).
 3. **Builder result:**
    - `DONE` → `set <id> status=review`, then `scope <id>` (no files: it diffs the branch). Out of
-     scope → straight to a fix round with the scope report; do not spend a review on it. In
-     scope → spawn `devkit:reviewer` (task mode) in the background.
+     scope → straight to a fix round with the scope report. In scope:
+     - **lean:** run `verify`, `lint`, `typecheck`, `test`, `build` in the worktree yourself
+       (quietly; read only failures). Green and no flagged concerns → merge procedure. Spawn
+       `devkit:reviewer` only for T0, or when the builder's report lists concerns, deviations
+       from PLAN.md, or added shims, or when a command fails in a way the builder's report
+       didn't mention.
+     - **thorough:** spawn `devkit:reviewer` (task mode) in the background.
    - `BLOCKED` / `NEEDS_SCOPE` → `set <id> status=blocked note=...`, then follow recovery.md.
      Never let a builder edit outside its scope. Questions for the user are batched: keep other
      work going, then ask all open questions in one AskUserQuestion call.
-4. **Reviewer verdict:**
-   - `FIX` → `set <id> status=fixing` (the script counts rounds and refuses past the cap), then
-     SendMessage the findings to the **same builder** (fix-round brief). Its next result goes
-     back to the **same reviewer** for re-review (`set <id> status=review` first).
-   - `PASS` → merge procedure below. Exception: a non-blocking finding that is a real user-facing
-     bug (focus loss, data loss, broken a11y) in files **no later task owns** goes back to the
-     builder as a fix round now (`set status=fixing note=...`): after merge, only a new fix task
-     could touch those files, and a fix task costs more than a round.
+4. **Failing gate or reviewer verdict:**
+   - A failing command or `FIX` → `set <id> status=fixing` (the script counts rounds and refuses
+     past the cap), then SendMessage the **blocking** items only, with exact output, to the
+     **same builder** (fix-round brief). Afterwards re-run the same gate: your commands in lean,
+     the **same reviewer** in thorough (`set <id> status=review` first).
+   - `PASS` → merge procedure below. Thorough only: a non-blocking finding that is a real
+     user-facing bug (focus loss, data loss, broken a11y) in files **no later task owns** goes
+     back as a fix round now, since after merge only a new fix task could touch those files.
    - Cap reached → `set <id> status=failed`, then follow recovery.md (one fresh rebuild with
      `reset`, then escalate to the user).
 5. **Merge procedure** (one task at a time, never two merges interleaved):
@@ -152,8 +179,10 @@ to raise with the user, not a task failure.
       stop launching and stop merging, `add` a fix task for the breakage with `--before` every
       in-flight task whose files it overlaps (they now wait for it at merge time), and get the
       base green first.
-6. **Relay contract notes.** Append the merged task's "Contract notes for downstream builders"
-   (from its final reviewer verdict) to `<root>/.autopilot/contract-notes.md` under its id. Every
+6. **Relay contract notes.** Append the merged task's contract notes to
+   `<root>/.autopilot/contract-notes.md` under its id, a few terse lines: from the reviewer's
+   "Contract notes for downstream builders" when there was a review, otherwise from the builder's
+   "Concerns" (added helpers, shims, deviations, restricted classes, new test hooks). Every
    later builder brief carries that file verbatim; parallel builders never see each other's
    reports, so this is how a shim, helper or deviation in a merged task reaches them.
 7. After each merge, append to the journal and post one short progress line to the user
@@ -171,18 +200,22 @@ to raise with the user, not a task failure.
    free port, strict-port mode), wait until `curl` answers, and confirm the response is this
    project (its title or heading matches PLAN.md). Pass that exact URL to every agent below and
    stop the server when the phase ends.
-3. Spawn the verifiers in two pairs. Never run two agents that execute project commands in
-   `<root>` at once (shared `dist/`, coverage, ports); a command-running agent may run next to
-   a browser agent:
-   - pair 1: `devkit:project-auditor` ∥ `devkit:acceptance-tester` (local URL)
-   - pair 2: `devkit:reviewer` (final mode) ∥ `devkit:ui-qa` (only if any task has `ui: true`)
-4. **Triage** every finding: blocking = any failing command, reviewer blocking finding,
-   auditor "Fake or placeholder" / "Partially working" / an untested must-have, acceptance FAIL,
-   ui-qa `high` or `medium`. `low` and nits go in the final report.
+3. Spawn the verifiers. Never run two agents that execute project commands in `<root>` at
+   once (shared `dist/`, coverage, ports); a command-running agent may run next to a browser
+   agent, but browser agents run one after the other.
+   - **lean:** `devkit:acceptance-tester` (local URL), then `devkit:ui-qa` only if any task has
+     `ui: true`.
+   - **thorough:** pair 1 `devkit:project-auditor` ∥ `devkit:acceptance-tester`, then pair 2
+     `devkit:reviewer` (final mode) ∥ `devkit:ui-qa` (if any `ui` task).
+4. **Triage**: blocking = any failing command, acceptance FAIL on a must-have, ui-qa `high`;
+   thorough adds reviewer blocking findings, auditor "Fake or placeholder" / "Partially
+   working" / an untested must-have, and ui-qa `medium`. Everything else goes in the final
+   report as a known issue.
 5. Turn blocking findings into fix tasks with `add` (`kind: "fix"`, tight `owns`, acceptance =
-   the finding is gone + a regression test, `depends_on` chained where their `owns` overlap).
-   Go back to Phase 2 for them, then repeat Phase 3. At most 3 verify rounds, then escalate
-   with the remaining findings.
+   the finding is gone + a regression test, `depends_on` chained where their `owns` overlap),
+   grouping findings that share files into one task. Go back to Phase 2 for them, then re-run
+   only the checks that failed. Lean: 1 fix cycle, then report what remains. Thorough: at most
+   3 verify rounds, then escalate.
 6. Exit when everything passes and every task is `done` or `cancelled`. Run `cleanup` so no
    task worktrees remain. Commit nothing by hand here; fixes arrive through merges.
 
@@ -202,11 +235,14 @@ results, acceptance results, and anything not done or not verified, stated plain
 
 ## Non-negotiables
 
-- Evidence before claims. A task is done when `merge` succeeded after a reviewer PASS, not when
-  a builder says so. The run is done when Phase 3 passed and the live checks passed.
+- Evidence before claims. A task is done when `merge` succeeded after its gate passed (your own
+  green command run in lean, a reviewer PASS in thorough), not when a builder says so. The run
+  is done when Phase 3 passed and the live checks passed.
 - Never write product code yourself, never edit `plan.json` by hand after approval, never merge
-  without a PASS, never weaken a check to make it pass, never `git push --force`, never use
-  bare `git stash`.
+  without the gate passing, never weaken a check to make it pass, never `git push --force`,
+  never use bare `git stash`.
+- Stay inside the mode's budget. Read agent reports, not transcripts, and run commands quietly
+  (`… > /dev/null 2>&1 && echo OK`, or `| tail`), reading full output only on failure.
 - Never read `.env` files or handle secret values. No AI attribution in commits or PRs.
 - Ask the user only at: intake, gate 1, blocked questions (batched), gate 2, secrets they must
   set, and escalations. Everything else, decide and log.

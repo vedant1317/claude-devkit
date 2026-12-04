@@ -37,7 +37,7 @@ Run it from the main checkout (`~/claude-devkit`), not a worktree: the symlinks 
 ### Autopilot: problem statement → deployed project
 
 ```
-/devkit:autopilot <problem statement text | file | URL> [--yes] [--ship] [--dir <path>]
+/devkit:autopilot <problem statement text | file | URL> [--yes] [--ship] [--thorough] [--dir <path>]
 /devkit:autopilot --resume
 ```
 
@@ -54,7 +54,7 @@ intake ─► architect ─► reviewer(plan) ─► [you approve] ─► build 
 
 - **Deterministic state** in `skills/autopilot/scripts/taskgraph.py` (stdlib, tested): validates the plan, proves parallel tasks own disjoint files, schedules ready tasks, creates each task's worktree (outside the repo, in `<project>-worktrees/`) from the local integration branch, syncs it before merge, and refuses merges that are unreviewed, dirty, empty, waiting on dependencies or out of scope (renames included). Only `merge` can mark a task done.
 - **Gates**, the only times it stops for you: intake questions, plan approval (`--yes` skips both), batched questions from blocked builders, ship approval (`--ship` pre-approves), secrets you must set yourself, and escalations after repeated failures.
-- **Quality bar**: test-first builders that run lint/typecheck/test/build before reporting; an independent reviewer that re-runs everything and refuses vacuous tests; whole-app verification in a real browser; the live URL checked after deploy.
+- **Cost: lean by default.** Merges are gated by cheap deterministic checks (file-ownership scope, lint/typecheck/test/build run by the orchestrator). Agents default to Sonnet (architect inherits your model), reviewers run only on the foundation task and tasks the builder flags, fix rounds forward blocking issues only (max 2), and verify is one acceptance pass (+ ui-qa for UI) with one fix cycle. `--thorough` adds a plan review, a reviewer on every task, the project-auditor and final review, Opus agents, and up to 3 verify rounds.
 - Run state lives in `<project>/.autopilot/` (git-excluded) with a journal, so `--resume` picks up after a restart. Existing repos are built on a `build/<slug>` worktree and shipped as a PR; your checkout is never touched.
 
 ### Skills (21, `plugins/devkit/skills/`)

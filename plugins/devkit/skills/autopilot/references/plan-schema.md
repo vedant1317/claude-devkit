@@ -24,7 +24,7 @@ The architect writes this file; afterwards only the orchestrator changes it, and
   "shared": ["package.json", "package-lock.json", "frontend/package.json", "frontend/package-lock.json",
              "backend/package.json", "backend/package-lock.json", ".env.example"],
   "deploy": { "target": "vercel+render", "notes": "frontend on Vercel, API on Render free tier" },
-  "settings": { "max_fix_rounds": 3, "max_parallel": 4 },
+  "settings": { "mode": "lean", "max_fix_rounds": 2, "max_parallel": 4 },
   "tasks": [
     {
       "id": "T0",
@@ -76,7 +76,8 @@ The architect writes this file; afterwards only the orchestrator changes it, and
 | `dev_url` | if there is a UI or HTTP API | URL the dev server serves; must match `.claude/launch.json`. |
 | `shared` | no | Files any task may edit (manifests, lockfiles, `.env.example`). Nobody owns them. Keep the list short. |
 | `deploy.target` | no | `vercel`, `render`, `vercel+render`, `pythonanywhere`, `github-pages`, `none`, or another platform name. |
-| `settings.max_fix_rounds` | no | Review→fix rounds per task before it fails (default 3). |
+| `settings.mode` | no | `lean` (default) or `thorough`; see the cost table in SKILL.md. |
+| `settings.max_fix_rounds` | no | Fix rounds per task before it fails (lean 2, thorough 3; script default 3). |
 | `settings.max_parallel` | no | Builders running at once (default 4). |
 
 Task fields: `id` (letters/digits/`-`/`_`, starts with a letter), `title`, `kind` (`scaffold`, `backend`,

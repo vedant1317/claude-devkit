@@ -5,7 +5,7 @@ uses absolute paths, and pastes JSON from `taskgraph.py show <id>` verbatim rath
 it. Placeholders are `<like this>`. `<TG>` is the absolute path to `taskgraph.py`; `<SCHEMA>` is
 the absolute path to `references/plan-schema.md`.
 
-Spawn with the Agent tool, `subagent_type` as named. Builders, reviewers and auditors run in the
+Spawn with the Agent tool, `subagent_type` as named; in thorough mode also pass `model: "opus"`. Builders, reviewers and auditors run in the
 background; the architect runs in the foreground. Do not set `isolation`: worktrees come from
 `taskgraph.py start`, which branches from the local integration branch. (The Agent tool's own
 worktree isolation branches from the remote default branch and would miss merged work.)
@@ -29,6 +29,7 @@ User answers / assumptions (treat as constraints):
 
 Repo root: <abs root>  (new, empty | existing: <one-line stack summary>)
 base_branch: <name>  (put this in plan.json)
+Mode: <lean | thorough>  (put `"mode"` in plan.json settings; max_fix_rounds 2 for lean, 3 for thorough)
 taskgraph.py: <TG>
 plan-schema.md: <SCHEMA>
 

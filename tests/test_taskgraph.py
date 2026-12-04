@@ -169,6 +169,12 @@ class ValidateTest(unittest.TestCase):
         self.assertTrue(any("depends_on" in e for e in errs))
         self.assertEqual(p["tasks"][1]["depends_on"], "T0")
 
+    def test_mode_setting(self):
+        self.assertEqual(self.errors(plan(task("A", ["a"]), settings={"mode": "lean"})), [])
+        self.assertEqual(self.errors(plan(task("A", ["a"]), settings={"mode": "thorough"})), [])
+        errs = self.errors(plan(task("A", ["a"]), settings={"mode": "turbo"}))
+        self.assertTrue(any("settings.mode" in e for e in errs))
+
     def test_bad_status(self):
         p = plan(task("A", ["a"], status="wip"))
         self.assertTrue(any("status" in e for e in self.errors(p)))
