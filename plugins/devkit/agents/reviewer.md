@@ -103,4 +103,8 @@ Commands run:
 
 Nits (non-blocking):
 - <file:line> — <suggestion>
+
+Contract notes for downstream builders (task mode, even on PASS):
+- <what later tasks must know that PLAN.md does not say: an added helper or shim, a deviation
+  from the plan's wording, a restricted class or token set, a gotcha in the test setup> (or "none")
 ```

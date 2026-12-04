@@ -70,6 +70,9 @@ Task and project config (from taskgraph.py show <id>):
 Already merged (for context, do not modify): <task ids + titles, or "none">
 Running in parallel (do not touch their paths): <id: owns, ...>
 
+Contract notes from merged tasks (facts PLAN.md does not state; they override your assumptions):
+<paste <root>/.autopilot/contract-notes.md verbatim, or "none">
+
 Follow your agent instructions: test-first, stay inside owns + shared, run verify, lint,
 typecheck, test, build in the worktree, self-review, commit, then report in the required format.
 ```

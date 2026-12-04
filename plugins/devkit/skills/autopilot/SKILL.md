@@ -149,7 +149,11 @@ to raise with the user, not a task failure.
       stop launching and stop merging, `add` a fix task for the breakage with `--before` every
       in-flight task whose files it overlaps (they now wait for it at merge time), and get the
       base green first.
-6. After each merge, append to the journal and post one short progress line to the user
+6. **Relay contract notes.** Append the merged task's "Contract notes for downstream builders"
+   (from its final reviewer verdict) to `<root>/.autopilot/contract-notes.md` under its id. Every
+   later builder brief carries that file verbatim; parallel builders never see each other's
+   reports, so this is how a shim, helper or deviation in a merged task reaches them.
+7. After each merge, append to the journal and post one short progress line to the user
    (`3/9 merged · T4 in review · T5,T6 building`). Do not narrate every agent step.
 
 ## Phase 3: Verify the integrated app
