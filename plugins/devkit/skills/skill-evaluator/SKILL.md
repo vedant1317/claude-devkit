@@ -17,7 +17,10 @@ Target: `$ARGUMENTS` (a skill name, a path, or `--all`; empty means `--all`).
    broken pointers, negations, flags, cross-file duplicates and the total always-loaded words.
    Done when you have the table; trust it over your own counting.
 3. **Grade each target** on the levers, reading the file in full:
-   - **invocation**: user-invoked unless the agent or another skill must reach it alone.
+   - **invocation**: user-invoked unless the agent or another skill must reach it alone, or an
+     agent preloads it via `skills:`. Preloading only works for model-invoked skills (tested;
+     `name` and `plugin:name` both resolve). Playbooks that only agents need belong in plain
+     files their agent bodies point at, at zero main-session context load.
    - **pointer**: description front-loads the leading word, one trigger per branch, no
      identity the body repeats; a user-invoked description is a human one-liner.
    - **hierarchy**: steps first; reference only some branches reach is disclosed behind a

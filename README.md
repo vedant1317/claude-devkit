@@ -59,7 +59,7 @@ intake ─► architect ─► reviewer(plan) ─► [you approve] ─► build 
 
 ### Writing and checking skills
 
-Skills follow Matt Pocock's `writing-for-agents` method (vendored, MIT, see `THIRD_PARTY_NOTICES.md`): every always-loaded description is a **context pointer** that costs context on every turn, so skills are **user-invoked** (`disable-model-invocation: true`, zero context load) unless the model or another skill must reach them on its own, and bodies push branch-only material into `references/` behind pointers.
+Skills follow Matt Pocock's `writing-for-agents` method (vendored, MIT, see `THIRD_PARTY_NOTICES.md`): every always-loaded description is a **context pointer** that costs context on every turn, so skills are **user-invoked** (`disable-model-invocation: true`, zero context load) unless the model or another skill must reach them on its own, and bodies push branch-only material into `references/` behind pointers. Agents get skills two ways: `skills:` in the agent file preloads a skill's full content (model-invoked skills only; Claude Code silently skips user-invoked ones, verified with a canary test, and both `name` and `devkit:name` resolve), or the agent body points at a plain knowledge file it reads on the branch that needs it, which costs the main session nothing.
 
 | Skill / command | Invoked by | Use it for |
 |---|---|---|

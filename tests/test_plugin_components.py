@@ -67,6 +67,20 @@ class AgentFrontmatterTest(unittest.TestCase):
                 self.assertNotIn(": ", desc, f.name)
                 self.assertNotIn(" #", desc, f.name)
 
+    def test_agent_skill_preloads_are_model_invoked(self):
+        # Claude Code silently skips preloading a skill with disable-model-invocation: true
+        # (verified with a canary plugin), so an agent listing one would start without it.
+        user_invoked = {
+            d.name for d in SKILLS.iterdir()
+            if (d / "SKILL.md").exists()
+            and frontmatter(d / "SKILL.md").get("disable-model-invocation") == "true"
+        }
+        for f in AGENTS.glob("*.md"):
+            text = f.read_text().split("\n---\n", 1)[0]
+            listed = re.findall(r"^\s*-\s*(?:devkit:)?([a-z0-9-]+)\s*$", text.split("skills:", 1)[1], re.M) \
+                if "\nskills:" in text else []
+            self.assertFalse(set(listed) & user_invoked, f"{f.name} preloads user-invoked {set(listed) & user_invoked}")
+
     def test_no_agent_suggests_ai_attribution(self):
         for f in AGENTS.glob("*.md"):
             text = f.read_text()
