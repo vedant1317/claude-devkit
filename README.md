@@ -57,7 +57,19 @@ intake ─► architect ─► reviewer(plan) ─► [you approve] ─► build 
 - **Cost: lean by default.** Merges are gated by cheap deterministic checks (file-ownership scope, lint/typecheck/test/build run by the orchestrator). Agents default to Sonnet (architect inherits your model), reviewers run only on the foundation task and tasks the builder flags, fix rounds forward blocking issues only (max 2), and verify is one acceptance pass (+ ui-qa for UI) with one fix cycle. `--thorough` adds a plan review, a reviewer on every task, the project-auditor and final review, Opus agents, and up to 3 verify rounds.
 - Run state lives in `<project>/.autopilot/` (git-excluded) with a journal, so `--resume` picks up after a restart. Existing repos are built on a `build/<slug>` worktree and shipped as a PR; your checkout is never touched.
 
-### Skills (21, `plugins/devkit/skills/`)
+### Writing and checking skills
+
+Skills follow Matt Pocock's `writing-for-agents` method (vendored, MIT, see `THIRD_PARTY_NOTICES.md`): every always-loaded description is a **context pointer** that costs context on every turn, so skills are **user-invoked** (`disable-model-invocation: true`, zero context load) unless the model or another skill must reach them on its own, and bodies push branch-only material into `references/` behind pointers.
+
+| Skill / command | Invoked by | Use it for |
+|---|---|---|
+| `devkit:writing-for-agents` | model | The rules: context pointers, the two loads, information hierarchy, completion criteria, leading words, pruning. Read before writing or editing any skill, agent, `CLAUDE.md`. |
+| `/devkit:skill-evaluator [name\|path\|--all]` | you | Measure (`skill_stats.py`: invocation, size, pointers, negations, duplicates, always-loaded words) and grade skills against those rules; proposes fixes, changes nothing until you pick. |
+| `/devkit:deletion-test <file> [sentences]` | you | Settle suspected no-ops by A/B: run the doc with and without the sentence on a probe task (≤3 suspects per run, Sonnet). |
+| `devkit:grilling` / `/devkit:grill-me` | model / you | Rounds of questions with recommended answers until the decision frontier is empty. |
+| `/devkit:kickoff` → `/devkit:plan` | you | Stage 1 grills you on a problem statement and writes `DECISIONS.md`; stage 2 turns it into `PLAN.md`. |
+
+### Skills (27, `plugins/devkit/skills/`)
 
 Namespaced as `devkit:<name>`.
 
@@ -99,7 +111,8 @@ Namespaced as `devkit:<name>`.
 | `/devkit:audit [path] [--write]` | Audit a project's real status via `project-auditor`. |
 | `/devkit:apply <JD> [question]` | Match a job description to your best 2 projects; answer or draft an email via `career-writer`. |
 | `/devkit:ship-repo [name] [--public]` | Create a private GitHub repo and push, with secret scan and no attribution. |
-| `/devkit:kickoff <problem>` | Clarify a hackathon/college/internship task, then write `PLAN.md`. |
+| `/devkit:kickoff <problem>` | Stage 1: grill me on a hackathon/college/internship task, then write `DECISIONS.md`. |
+| `/devkit:plan [DECISIONS.md]` | Stage 2: turn `DECISIONS.md` into `PLAN.md` for approval. |
 | `/devkit:handoff` | Write `PROGRESS.md` so the next session can resume. |
 | `/devkit:study-notes <syllabus> [paper] [marks]` | Turn a syllabus and past papers into exam notes. |
 

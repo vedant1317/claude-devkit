@@ -1,18 +1,19 @@
 ---
-description: Start a hackathon, college project, or internship task — clarify, then write PLAN.md
+description: Stage 1 of a new project — grill me on the problem statement, then record the decisions
 argument-hint: "<problem statement file/URL/text>"
+disable-model-invocation: true
 ---
 
-Kick off a new project from this problem statement: `$ARGUMENTS`
+Problem statement: `$ARGUMENTS`
 
-1. If it is a file path, read it. If it is a URL, fetch it. Otherwise treat it as the statement itself. Summarize it back in 2-3 lines.
-2. Ask clarifying questions ONE AT A TIME, waiting for my answer before the next. Ask at most 5, skipping any the statement already answers: judging criteria, deadline, team size and skills, required stack, demo format.
-3. Write `PLAN.md` at the repo root (current directory if not in a repo) with these sections:
-   - v1 scope
-   - Out of scope
-   - Architecture sketch
-   - Milestones working back from the deadline
-   - Demo script
-4. Show me the plan and ask for approval.
+1. Read it (file → read, URL → fetch, otherwise the text itself) and summarize it back in 2-3
+   lines. Done when I have the summary.
+2. Invoke the Skill tool with `devkit:grilling` and grill me until the frontier is empty. Seed
+   the design tree with the branches a hackathon, college project or internship task turns on:
+   judging criteria, deadline, team size and skills, required stack, demo format, v1 scope.
+   Skip any branch the statement already settles, and look facts up yourself.
+3. Write `DECISIONS.md` at the repo root (current directory if not in a repo): one line per
+   settled decision with its reason, then open risks. Done when I confirm it matches our shared
+   understanding.
 
-Write no code and scaffold nothing until I approve the plan.
+The next stage is `/devkit:plan`. Write no plan and no code in this one.
