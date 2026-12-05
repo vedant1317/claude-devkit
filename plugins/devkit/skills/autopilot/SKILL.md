@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: Take a problem statement all the way to a tested, deployed project with a team of agents — architect plans a task graph, builders implement tasks in parallel git worktrees, merges are gated on passing commands and file-ownership checks, an acceptance tester checks the running app, then it ships to GitHub, deploys and checks the live URL. Lean by default; --thorough adds independent reviews and more verifiers. Start it with /devkit:autopilot.
+description: Problem statement to a planned, built, verified and deployed project, run by a team of agents. Lean by default; --thorough for more independent checking.
 argument-hint: "<problem statement text | file | URL> [--yes] [--ship] [--thorough] [--dir <path>] | --resume"
 disable-model-invocation: true
 ---
@@ -83,13 +83,9 @@ the phases there.
 
 ## Phase 0: Intake
 
-1. **Resume?** Run `python3 "$TG" find <cwd>` (and `find <dir>` if `--dir` was given). It finds
-   runs in the directory, its subdirectories, and the repo's worktrees (where existing-repo runs
-   live). One run: use it. Several: ask which. With `--resume`, none found is an error, not a
-   fresh start. Then run `summary` and `phase`, read the journal's last 40 lines, reconcile
-   reality (`git worktree list`, `git branch --list 'autopilot/*'`, task statuses), tell the
-   user in 3 lines where the run is, and continue from that phase. In-flight tasks whose builder
-   is gone get a fresh builder with a resume brief (same worktree).
+1. **Resume?** Run `python3 "$TG" find <cwd>` (and `find <dir>` if `--dir` was given). When it
+   finds a run, or `--resume` was given, read [`references/resume.md`](references/resume.md) and
+   follow it instead of the steps below.
 2. Read the statement: file → read it; URL → fetch it; otherwise the text itself.
 3. Decide the project root:
    - Existing git repo: **never build on a checkout someone may be using.** Require a clean
@@ -113,10 +109,7 @@ the phases there.
    same architect (SendMessage; load it with ToolSearch `select:SendMessage` if needed), once:
    every requirement maps to a criterion; every file a task creates, tests included, is in its
    `owns`; shared test setup, helpers and the labels tests query are pinned exactly in T0 (one
-   strategy, never "X or Y"); no demo step depends on timing. **Thorough:** spawn
-   `devkit:reviewer` in plan mode instead; on FIX, send the findings to the same architect,
-   re-run `check`, spot-check its claims, and SendMessage the same reviewer to re-review. At
-   most 2 revision rounds; then take the plan with the remaining findings listed as risks.
+   strategy, never "X or Y"); no demo step depends on timing. **Thorough:** see `references/thorough.md`.
 4. **Gate 1, plan approval** (skip with `--yes`): show the user the task table (`summary`), the
    stack line, the demo script, and assumptions. Ask: approve, or what to change. Changes go
    back to the architect. Do not build anything before approval.
@@ -150,7 +143,7 @@ to raise with the user, not a task failure.
        `devkit:reviewer` only for T0, or when the builder's report lists concerns, deviations
        from PLAN.md, or added shims, or when a command fails in a way the builder's report
        didn't mention.
-     - **thorough:** spawn `devkit:reviewer` (task mode) in the background.
+     - **thorough:** see `references/thorough.md`.
    - `BLOCKED` / `NEEDS_SCOPE` → `set <id> status=blocked note=...`, then follow recovery.md.
      Never let a builder edit outside its scope. Questions for the user are batched: keep other
      work going, then ask all open questions in one AskUserQuestion call.
@@ -159,9 +152,7 @@ to raise with the user, not a task failure.
      past the cap), then SendMessage the **blocking** items only, with exact output, to the
      **same builder** (fix-round brief). Afterwards re-run the same gate: your commands in lean,
      the **same reviewer** in thorough (`set <id> status=review` first).
-   - `PASS` → merge procedure below. Thorough only: a non-blocking finding that is a real
-     user-facing bug (focus loss, data loss, broken a11y) in files **no later task owns** goes
-     back as a fix round now, since after merge only a new fix task could touch those files.
+   - `PASS` → merge procedure below. Thorough adds one exception: see `references/thorough.md`.
    - Cap reached → `set <id> status=failed`, then follow recovery.md (one fresh rebuild with
      `reset`, then escalate to the user).
 5. **Merge procedure** (one task at a time, never two merges interleaved):
@@ -199,23 +190,21 @@ to raise with the user, not a task failure.
    Run `commands.dev` from `<root>` in the background (Bash with run_in_background, a fixed
    free port, strict-port mode), wait until `curl` answers, and confirm the response is this
    project (its title or heading matches PLAN.md). Pass that exact URL to every agent below and
-   stop the server when the phase ends.
+   stop the server when the phase ends. Its background task then reports exit 143 (SIGTERM):
+   that is your stop, not a failure; journal it as stopped.
 3. Spawn the verifiers. Never run two agents that execute project commands in `<root>` at
    once (shared `dist/`, coverage, ports); a command-running agent may run next to a browser
    agent, but browser agents run one after the other.
    - **lean:** `devkit:acceptance-tester` (local URL), then `devkit:ui-qa` only if any task has
      `ui: true`.
-   - **thorough:** pair 1 `devkit:project-auditor` ∥ `devkit:acceptance-tester`, then pair 2
-     `devkit:reviewer` (final mode) ∥ `devkit:ui-qa` (if any `ui` task).
-4. **Triage**: blocking = any failing command, acceptance FAIL on a must-have, ui-qa `high`;
-   thorough adds reviewer blocking findings, auditor "Fake or placeholder" / "Partially
-   working" / an untested must-have, and ui-qa `medium`. Everything else goes in the final
+   - **thorough:** see `references/thorough.md`.
+4. **Triage**: blocking = any failing command, acceptance FAIL on a must-have, ui-qa `high` (thorough adds more, see
+   `references/thorough.md`). Everything else goes in the final
    report as a known issue.
 5. Turn blocking findings into fix tasks with `add` (`kind: "fix"`, tight `owns`, acceptance =
    the finding is gone + a regression test, `depends_on` chained where their `owns` overlap),
    grouping findings that share files into one task. Go back to Phase 2 for them, then re-run
-   only the checks that failed. Lean: 1 fix cycle, then report what remains. Thorough: at most
-   3 verify rounds, then escalate.
+   only the checks that failed. Lean: 1 fix cycle, then report what remains.
 6. Exit when everything passes and every task is `done` or `cancelled`. Run `cleanup` so no
    task worktrees remain. Commit nothing by hand here; fixes arrive through merges.
 
@@ -230,8 +219,8 @@ in the platform or `.env`; you only name them.
 
 `phase done`. Write `PROGRESS.md` (what was built, live URL, repo URL, how to run locally, env
 vars, known limits, nits not fixed, how to resume) and the README's live URL line, commit them
-on `base_branch` (`docs: add run summary`) and push if shipped. Final message to the user: live URL, repo URL, the commands and their
-results, acceptance results, and anything not done or not verified, stated plainly.
+on `base_branch` (`docs: add run summary`) and push if shipped. Final message to the user:
+live URL, repo URL, the commands and their results, acceptance results, and anything not done or not verified, stated plainly.
 
 ## Non-negotiables
 
