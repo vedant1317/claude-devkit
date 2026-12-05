@@ -1,16 +1,6 @@
 ---
 name: code-review-standards
-description: >
-  How to review code — and self-review your own diff before pushing — at the standard a
-  senior architect would hold: a severity-ordered pass (correctness → security → data safety
-  → API contract → readability → style), what blocks a merge vs what is a nit, how to review
-  a diff you don't fully understand, and how to review AI-generated code (plausible-but-wrong
-  patterns, hallucinated APIs, over-engineering). Use this skill whenever you: are asked to
-  "review this PR / diff / change", "take a look at", "LGTM?", or "is this okay to merge";
-  are about to push or open a PR yourself (self-review is mandatory, same checklist);
-  received code from an AI model or copied it from anywhere and intend to commit it; are
-  merging someone else's branch; or are deciding whether a finding should block a merge.
-  If a diff exists and a merge decision is pending, this skill applies.
+description: "Code review: reviewing a PR or diff, self-reviewing before a push, vetting AI-written or copied code, deciding whether a finding blocks a merge."
 ---
 
 # Code Review Standards

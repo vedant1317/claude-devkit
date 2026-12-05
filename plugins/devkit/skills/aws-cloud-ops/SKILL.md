@@ -1,17 +1,6 @@
 ---
 name: aws-cloud-ops
-description: Work with AWS professionally — credentials/profiles done right (SSO and roles
-  over long-lived keys), boto3 patterns (sessions, pagination, retries, throttling), the
-  audit-tooling domain (CloudTrail activity, IAM credential hygiene, unattached EIPs, cost
-  sweeps), uat/prod isolation, read-only-by-default and dry-run discipline. Use this
-  whenever code imports boto3 or a task mentions AWS, IAM, CloudTrail, EC2, EIP, S3, access
-  keys, credential report, "keys older than 90 days", "unused resources", "AWS bill",
-  "throttling/Rate exceeded", "which profile/account", or "run this against prod". Also
-  load it before reviewing any script that could mutate cloud resources, when a user pastes
-  an AccessDenied/ExpiredToken/ThrottlingException error, or when AWS keys appear anywhere
-  near source code (that is an incident — see workflow step 1). Do NOT use for generic
-  Python style (see `python-engineering`) or for Vercel/Render deploys (see
-  `deployment-cicd`).
+description: "AWS work: boto3 code, IAM users and access keys, CloudTrail, EC2/EIP/S3 audits and cost sweeps, AccessDenied or throttling errors, anything run against a prod account."
 ---
 
 # AWS Cloud Ops

@@ -1,16 +1,6 @@
 ---
 name: python-engineering
-description: Build and maintain Python projects at a professional standard — project layout,
-  venv and dependency discipline, the fetch→parse→summarize pipeline pattern, error handling,
-  logging, type hints, argparse CLIs, and config management. Use this whenever you touch a
-  .py file in this handbook's projects (arcon and siblings), and especially when the user
-  says "write a script", "clean up this script", "turn this into a proper project", "add a
-  new stage/step", "why is this failing silently", "requirements.txt vs lock file", "set up
-  a venv", "add a CLI flag", or when you see print() debugging, bare except:, hardcoded
-  paths/regions, or a repo with no pyproject.toml and no requirements pin. Also load it
-  before reviewing Python code (pairs with `code-review-standards`) or extending a pipeline
-  (pairs with `feature-extension`). Do NOT use for AWS-specific API questions (see
-  `aws-cloud-ops`) or for Node/React work (see `node-api`, `react-frontend`).
+description: "Python projects: scripts and pipelines, venv and dependencies, CLIs, logging and error handling, project structure, Python code review."
 ---
 
 # Python Engineering

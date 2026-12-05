@@ -1,16 +1,6 @@
 ---
 name: refactoring-and-quality
-description: >
-  How to restructure code without breaking it, and which quality problems are worth fixing:
-  the behavior-preserving discipline (never refactor and change behavior in the same
-  commit), characterization tests before touching untested code, smells worth fixing vs
-  vanity churn, the incremental strangler approach for big rewrites, and knowing when to
-  stop. Use this skill whenever you: are asked to "clean up", "refactor", "restructure",
-  "modernize", "simplify", or "split up" code; find yourself saying "while I'm here I'll
-  also..."; face a 300-line route handler or a god-module you need to change; are tempted
-  to rewrite a working file from scratch; inherited untested code you must modify; or are
-  measuring code quality and deciding what's worth acting on. If the plan is "change the
-  structure but not the behavior", this skill applies before you touch anything.
+description: "Refactoring: cleaning up, restructuring or splitting code without changing behavior, rewriting untested code, deciding which quality issues are worth fixing."
 ---
 
 # Refactoring and Quality

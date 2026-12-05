@@ -1,13 +1,6 @@
 ---
 name: project-bootstrap
-description: Start any new project from zero — clarify vague requirements into a scoped v1,
-  choose a stack with explicit decision criteria, scaffold the repo, and get a "walking
-  skeleton" deployed on day one. Use this whenever the user says "build me an app", "start a
-  new project", "create a tool that...", "I have an idea for...", "set up a repo", "greenfield",
-  or hands you requirements with no existing code. Also use it when an existing prototype has
-  no README, no .gitignore, no .env.example, or has never been deployed — bootstrap hygiene is
-  retrofittable. Do NOT use for adding features to an existing codebase (see
-  `feature-extension`) or for learning an unfamiliar repo (see `codebase-onboarding`).
+description: "New projects from zero: scoping a v1, choosing a stack, scaffolding the repo and deploying a walking skeleton; also retrofitting missing project hygiene."
 ---
 
 # Project Bootstrap

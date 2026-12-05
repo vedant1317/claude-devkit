@@ -1,14 +1,6 @@
 ---
 name: debugging
-description: >-
-  Systematic debugging at senior standard — reproduce first, binary-search the
-  fault space, one hypothesis at a time, instrument before guessing. Use this whenever
-  something is broken and the cause is not already known: "it's throwing an error", "500 on
-  this endpoint", "works locally but not in prod", "the page is blank", "this worked
-  yesterday", "intermittent failure", "CORS error", "it hangs", "memory keeps growing", or any
-  stack trace pasted into chat. Use it BEFORE proposing fixes — if you are about to change
-  code to "see if it helps", stop and load this skill. For per-symptom recipes (500s, CORS,
-  hydration, leaks, hangs, env drift) see references/debugging-playbooks.md.
+description: "Debugging an unknown cause: errors and stack traces, 500s, blank pages, works locally but not in prod, intermittent failures, hangs, leaks. Load before proposing a fix."
 ---
 
 # Debugging

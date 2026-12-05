@@ -1,11 +1,6 @@
 ---
 name: git-workflow
-description: Version control at professional standard — atomic commits with honest messages,
-  branching for solo and team work, PR craft, safe history surgery (rebase, reflog recovery),
-  and what to do when a secret lands in git. Use whenever committing, branching, opening a PR,
-  tagging a release, undoing a git mistake ("I committed to the wrong branch", "I force-pushed",
-  "I lost my changes", "detached HEAD"), or when a credential/API key was committed — even if
-  the user only says "save my work" or "push this".
+description: "Git work: commits, branches, PRs, release tags, undoing git mistakes, and a secret committed to git."
 ---
 
 # Git Workflow

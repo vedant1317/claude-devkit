@@ -1,6 +1,7 @@
 ---
 description: Audit a project's real implementation status — what works, what is fake, what is untested
 argument-hint: "[path or feature] [--write]"
+disable-model-invocation: true
 ---
 
 Audit the project with the `devkit:project-auditor` agent. Arguments: `$ARGUMENTS`

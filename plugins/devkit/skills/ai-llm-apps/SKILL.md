@@ -1,12 +1,6 @@
 ---
 name: ai-llm-apps
-description: Build LLM-powered features and agents at professional standard — deciding when an
-  LLM is the right tool, Claude API fundamentals, tool use, structured output, RAG, agent
-  loops, MCP, prompt engineering as engineering (versioned prompts + evals), cost control, and
-  the safety floor (prompt injection, validating model output). Use whenever a task involves
-  calling an LLM API, adding an "AI feature", building a chatbot/assistant/agent, extraction
-  or classification with a model, embeddings/RAG/semantic search, MCP servers, or evaluating
-  and debugging prompt behavior — even if the user just says "add AI to this".
+description: "LLM features: calling a model API, adding an AI feature, chatbots and agents, extraction or classification with a model, RAG and embeddings, MCP servers, prompt evals."
 ---
 
 # AI / LLM Applications

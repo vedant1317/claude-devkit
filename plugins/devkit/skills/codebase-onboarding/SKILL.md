@@ -1,13 +1,6 @@
 ---
 name: codebase-onboarding
-description: Safely start work on an existing or unfamiliar codebase — map entry points, data
-  flow, config, and deploy surface BEFORE changing anything. Use this whenever the user says
-  "here's the repo", "can you look at this project", "fix/add X in <existing project>",
-  "I inherited this code", "why does this codebase...", or whenever you are about to modify a
-  project you have not worked in during this session. Also use it when a task seems simple but
-  the repo is unknown — the 20-minute recon below is cheaper than one wrong assumption. Do NOT
-  use for brand-new projects (see `project-bootstrap`); for the actual change itself, hand off
-  to `feature-extension` or `debugging` once recon is done.
+description: "Onboarding an unfamiliar or inherited repo before changing it: mapping entry points, data flow, config and deploy surface."
 ---
 
 # Codebase Onboarding

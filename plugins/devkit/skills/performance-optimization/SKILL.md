@@ -1,13 +1,6 @@
 ---
 name: performance-optimization
-description: Measure-first performance work. Use when anything is "slow", "laggy",
-  "takes forever", or "times out" — a slow page load, a slow API endpoint, a Mongo
-  query that drags, a Python script that runs for minutes, a huge bundle, a bad
-  Lighthouse score, or Render free-tier cold starts. Also use BEFORE anyone starts
-  optimizing ("should we add Redis?", "should we memoize this?", "rewrite it in X?")
-  to decide whether the work is justified at all. Covers profiling (DevTools,
-  Lighthouse, timing middleware, explain(), cProfile), the ROI-ordered usual wins
-  (N+1, indexes, bundle size, caching, pagination), and cache invalidation.
+description: "Performance: anything slow, laggy or timing out, bundle size, Lighthouse, cold starts, and deciding whether an optimization is worth doing at all."
 ---
 
 # Performance Optimization

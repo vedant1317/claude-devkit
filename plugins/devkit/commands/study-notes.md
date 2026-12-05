@@ -1,6 +1,7 @@
 ---
 description: Turn a syllabus and past paper PDFs into exam-oriented notes
 argument-hint: "<syllabus PDF> [past paper PDF] [marks]"
+disable-model-invocation: true
 ---
 
 Create exam notes from: `$ARGUMENTS`. The first PDF is the syllabus, an optional second PDF is a past paper, and an optional number is the exam's total marks (if none is given, use 50).

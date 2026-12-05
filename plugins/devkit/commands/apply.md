@@ -1,6 +1,7 @@
 ---
 description: Match a job description to your best 2 projects, then answer an application question or draft a short email
 argument-hint: "<JD file, URL, or pasted text> [question]"
+disable-model-invocation: true
 ---
 
 Prepare an application with the `devkit:career-writer` agent. Arguments: `$ARGUMENTS`

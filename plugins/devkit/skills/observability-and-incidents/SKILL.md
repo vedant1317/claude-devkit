@@ -1,13 +1,6 @@
 ---
 name: observability-and-incidents
-description: Knowing what production is doing, and what to do when it breaks. Use when
-  setting up logging for a new service, when someone asks "is the site down?", "the
-  API is returning 500s", "users can't log in", "Render/Vercel/Atlas is acting up",
-  when adding health checks or uptime monitoring, when deciding what to log (and what
-  never to log), after any production incident (rollback, postmortem), and when a
-  deploy needs a way to be watched. Includes the production-down runbook for the
-  house stacks (Vercel + Render + MongoDB Atlas) and the /api/health + keepalive
-  pattern. If production is broken RIGHT NOW, skip to references/production-down-runbook.md.
+description: "Production health: logging, health checks, uptime monitoring, an outage or 500s in prod, rollbacks and postmortems."
 ---
 
 # Observability and Incidents

@@ -1,11 +1,6 @@
 ---
 name: documentation
-description: Write docs that survive their author — READMEs that get a stranger running in 10
-  minutes, one-page ADRs that preserve why decisions were made, runbooks for operational tasks,
-  and CLAUDE.md files that make AI sessions effective. Use when writing or updating any README,
-  architecture notes, setup guide, runbook, CLAUDE.md/agent context file, or when finishing a
-  feature that changed setup/behavior (docs update is part of the change), or when a project is
-  being handed off, open-sourced, or "documented properly".
+description: "Documentation: READMEs, ADRs, runbooks, setup guides, CLAUDE.md files, and the docs update when a change alters setup or behavior."
 ---
 
 # Documentation

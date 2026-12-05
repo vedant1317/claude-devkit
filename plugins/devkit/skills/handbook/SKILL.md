@@ -1,6 +1,6 @@
 ---
 name: handbook
-description: The master index and quality charter for this engineering handbook. Use this skill FIRST at the start of any engineering session — before starting a new project, picking up an existing one, debugging, adding a feature, reviewing, or deploying — to route to the right specialized skill(s) and to know the quality bar the work must meet. Also use it whenever you are unsure which skill applies, when a task spans multiple domains, or when asked "how should I approach X" for any software task.
+description: "Router for the engineering handbook: which devkit skills a software task needs and the quality bar it must meet. Use when no single skill clearly fits."
 ---
 
 # Handbook — Start Here

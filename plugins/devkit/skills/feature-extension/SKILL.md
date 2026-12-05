@@ -1,11 +1,6 @@
 ---
 name: feature-extension
-description: Extend or change an existing codebase without breaking it — find the right seam
-  for the new code, follow the project's existing conventions, keep API and data contracts
-  backward compatible, and hold scope. Use whenever the task is "add X", "change Y so it also
-  does Z", "support a new field/endpoint/page/module", or any modification to working code —
-  even small ones, and even when the user doesn't call it a "feature". If the codebase is
-  unfamiliar, run codebase-onboarding first, then this.
+description: "Extending existing code: add X, make Y also do Z, a new field, endpoint, page or module, keeping API and data contracts backward compatible."
 ---
 
 # Feature Extension

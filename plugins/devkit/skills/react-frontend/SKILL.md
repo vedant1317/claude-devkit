@@ -1,15 +1,6 @@
 ---
 name: react-frontend
-description: Build React frontends to production standard — component architecture, state
-  management, data fetching with loading/error/empty states, forms, Tailwind conventions,
-  Framer Motion animation, accessibility, and Vite configuration. Use this skill whenever you
-  are creating or modifying React components, pages, or hooks; adding a new page or feature to
-  a React + Vite app; fetching data from an API in the browser; adding forms or validation;
-  writing Tailwind classes; adding animations; or when the user says "build a component",
-  "add a page", "the UI flickers", "state is out of sync", "the fetch shows stale data",
-  "make this responsive", or "the bundle is too big". Also load it before reviewing any
-  frontend PR. Applies to the portfolio (React 19 + Vite + Framer Motion) and the client site
-  (React + Vite + Tailwind), and generalizes to any React SPA.
+description: "React frontends: components, pages and hooks, data fetching, forms, Tailwind, Framer Motion, accessibility, Vite config, frontend PR review."
 ---
 
 # React Frontend Engineering

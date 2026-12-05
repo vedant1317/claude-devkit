@@ -1,14 +1,6 @@
 ---
 name: security-baseline
-description: >-
-  The security floor every project must meet before shipping. Use BEFORE any
-  deploy to prod, when adding auth/login/JWT, when handling a leaked or committed secret
-  ("I pushed my .env", "my AWS key is on GitHub"), when writing Mongo queries that take
-  user input, when configuring CORS ("CORS error" fixes), when npm audit or pip-audit
-  reports vulnerabilities, when creating IAM users/keys or S3 buckets, and during any
-  code review that touches passwords, tokens, headers, or user input. Also use when the
-  user asks "is this secure?", "how do I store the API key?", or "can I just use
-  origin: *?". Defensive guidance for the owner's own MERN and Python/AWS projects.
+description: "Security floor before shipping: auth and JWT, leaked secrets, user input in queries, CORS, dependency audits, IAM keys and S3, security-related review."
 ---
 
 # Security Baseline

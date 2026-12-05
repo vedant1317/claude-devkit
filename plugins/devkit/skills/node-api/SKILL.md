@@ -1,15 +1,6 @@
 ---
 name: node-api
-description: Build and modify Express/Node APIs to production standard — project layout,
-  request validation, central error handling, JWT auth, response envelopes, CORS, rate
-  limiting, graceful shutdown, and env validation at boot. Use this skill whenever you are
-  creating an API endpoint or route, adding middleware, touching authentication, proxying or
-  caching a third-party API, or when the user says "add an endpoint", "the API returns 500",
-  "CORS error", "unauthorized / token expired", "validate this input", "the server crashed",
-  or "set up the backend". Load it before reviewing any backend PR and before deploying an
-  API (then see deployment-cicd). Applies to the portfolio API (Express proxy/cache for
-  GitHub/LeetCode/Letterboxd + MongoDB contact form on Render) and the client-site API
-  (Express + MongoDB + JWT), and generalizes to any Node HTTP service.
+description: "Node and Express APIs: endpoints and routes, middleware, auth and JWT, input validation, CORS, 500s and crashes, backend setup, backend PR review."
 ---
 
 # Node/Express API Engineering

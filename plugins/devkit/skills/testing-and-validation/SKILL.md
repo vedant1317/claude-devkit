@@ -1,17 +1,6 @@
 ---
 name: testing-and-validation
-description: >
-  Test strategy and verification standard for this handbook's projects: what to test at which
-  layer (unit / integration / e2e), when NOT to write a test, designing tests that catch
-  regressions instead of mirroring the implementation, fixtures and test data, mocking
-  boundaries (mock I/O, never logic), coverage as a signal not a target, and the mandatory
-  manual-verification pass before declaring anything done. Use this skill whenever you: are
-  about to say "done", "fixed", "implemented", or "should work now"; wrote or changed any
-  Express route, React component, Python pipeline stage, or boto3 call; were asked to "add
-  tests", "write tests", "increase coverage", or "make sure it works"; fixed a bug (a
-  regression test is required); are unsure whether something needs a test at all; or need a
-  ready-made test setup for vitest/jest + supertest, React Testing Library, pytest, or
-  moto/Stubber. If code changed and no test ran, this skill applies.
+description: "Testing and verification: what to test at which layer, writing tests, a regression test for every bug fix, and the check before saying done or fixed."
 ---
 
 # Testing and Validation

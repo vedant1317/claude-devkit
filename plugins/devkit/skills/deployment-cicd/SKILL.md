@@ -1,11 +1,6 @@
 ---
 name: deployment-cicd
-description: Ship it and keep it shipped — environment strategy (local/preview/prod, env vars
-  per platform), Vercel and Render deploys, GitHub Actions CI, MongoDB Atlas setup, split
-  frontend/backend deployments with rewrites, deploy checklists and rollback plans. Use
-  whenever deploying anything, setting up CI, adding a GitHub Actions workflow, configuring
-  vercel.json/render.yaml, wiring env vars on a platform, connecting a domain, fixing
-  "works locally but not deployed", or when a project has no CI/deploy story yet.
+description: "Deploys and CI: Vercel or Render deploys, GitHub Actions workflows, vercel.json or render.yaml, platform env vars, domains, works locally but not deployed."
 ---
 
 # Deployment & CI/CD

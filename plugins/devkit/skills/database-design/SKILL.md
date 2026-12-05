@@ -1,12 +1,6 @@
 ---
 name: database-design
-description: Data modeling and safe data operations — MongoDB schema design (embed vs
-  reference, indexes from real queries), when SQL is the right call and its fundamentals,
-  migrations that don't strand old data, backups that restore, and connection handling.
-  Use whenever creating or changing a schema/model/collection/table, adding a field,
-  writing a Mongoose schema, choosing a database, fixing slow queries, planning a
-  migration, or doing anything that touches stored production data — even "just add a
-  field to the user model".
+description: "Database work: schema or model changes, adding a field, choosing a database, slow queries, migrations, backups, anything touching production data."
 ---
 
 # Database Design
