@@ -42,164 +42,23 @@ extend without breaking its guarantees.
 
 ### 1. Lay out (or respect) the structure
 
-```
-src/
-├── server.js            # boot only: validate env, connect DB, listen, shutdown hooks
-├── app.js               # express app: middleware + routes (importable by tests w/o listening)
-├── config/env.js        # env validation — the only file that reads process.env
-├── routes/              # projects.routes.js: router wiring + per-route validation
-├── controllers/         # projects.controller.js: req/res handling, calls services
-├── services/            # projects.service.js: logic; no Express imports allowed
-├── models/              # project.model.js: Mongoose schemas (see database-design)
-└── middleware/          # errorHandler.js, auth.js, validate.js, rateLimit.js
-```
-
-Why the split: controllers are thin adapters, so business logic in services is testable
-without HTTP and reusable from scripts/cron. `app.js` vs `server.js` split lets tests import
-the app without opening a port. The full annotated skeleton with every file's contents is in
-`references/express-skeleton.md` — copy it for new services (`project-bootstrap` covers the
-rest of a new repo).
-
-**Verify:** `grep -rl "req\." src/services/` returns nothing.
+When creating the API or adding a module, read [`references/layout.md`](references/layout.md).
 
 ### 2. Validate env at boot
 
-`src/config/env.js` — the only place `process.env` is read:
-
-```js
-const required = ["PORT", "MONGODB_URI", "JWT_SECRET", "CORS_ORIGIN"];
-const missing = required.filter((k) => !process.env[k]);
-if (missing.length) {
-  console.error(`FATAL: missing env vars: ${missing.join(", ")}`);
-  process.exit(1);
-}
-export const env = {
-  port: Number(process.env.PORT),
-  mongoUri: process.env.MONGODB_URI,
-  jwtSecret: process.env.JWT_SECRET,
-  corsOrigin: process.env.CORS_ORIGIN.split(","),
-  isProd: process.env.NODE_ENV === "production",
-};
-```
-
-(With zod already installed, prefer a `z.object(...).parse(process.env)` schema — same idea,
-better messages.) **Verify:** unset a required var, start the server, confirm it exits
-immediately with the variable named.
+When adding an env var or changing boot config, read [`references/env-validation.md`](references/env-validation.md).
 
 ### 3. Validate every input at the boundary
 
-Use zod (house choice; express-validator is the acceptable alternative — pick one per repo,
-never mix). One reusable middleware:
-
-```js
-// middleware/validate.js
-export const validate = (schema) => (req, res, next) => {
-  const result = schema.safeParse({ body: req.body, query: req.query, params: req.params });
-  if (!result.success) {
-    return res.status(400).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Invalid request",
-        details: result.error.issues.map((i) => ({
-          field: i.path.join("."), message: i.message,
-        })),
-      },
-    });
-  }
-  req.validated = result.data;   // handlers read this, never req.body directly
-  next();
-};
-```
-
-Per-route schema, applied in the route file:
-
-```js
-const createContactSchema = z.object({
-  body: z.object({
-    name: z.string().trim().min(1).max(100),
-    email: z.string().email(),
-    message: z.string().trim().min(1).max(5000),
-  }),
-  query: z.object({}).passthrough(),
-  params: z.object({}),
-});
-router.post("/", validate(createContactSchema), contactController.create);
-```
-
-Why boundary validation: everything past the middleware can trust its inputs — no defensive
-re-checking in services, and no NoSQL injection via `{"$gt": ""}` objects where strings were
-expected (zod's `z.string()` rejects objects; see `security-baseline`).
-
-**Verify:** `curl -X POST localhost:3000/api/contact -H 'content-type: application/json' -d '{}'`
-returns 400 with a `details` array naming each missing field.
+When a route takes input (body, params, query or headers), read [`references/input-validation.md`](references/input-validation.md).
 
 ### 4. Handle errors once
 
-Three pieces (full code in `references/express-skeleton.md`):
-
-1. **`AppError`** — operational errors carry a status and code:
-   `throw new AppError(404, "NOT_FOUND", "Project not found")`.
-2. **Async wrapper** — Express 4 does not catch rejected promises (Express 5 does, but the
-   wrapper is harmless there and the house repos may be on either as of 2026 — check
-   `package.json`):
-   ```js
-   export const asyncHandler = (fn) => (req, res, next) =>
-     Promise.resolve(fn(req, res, next)).catch(next);
-   ```
-   Every async controller is wrapped: `router.get("/", asyncHandler(ctrl.list))`.
-3. **Central error middleware** — registered LAST, after all routes:
-   ```js
-   export function errorHandler(err, req, res, next) {
-     const status = err.status ?? 500;
-     if (status >= 500) console.error(err);          // full stack to server logs only
-     res.status(status).json({
-       error: {
-         code: err.code ?? "INTERNAL_ERROR",
-         message: status >= 500 && env.isProd
-           ? "Something went wrong"                   // never leak internals in prod
-           : err.message,
-       },
-     });
-   }
-   ```
-
-**Verify:** add a temporary route that throws inside an async function; with
-`NODE_ENV=production` the response is the generic envelope with no stack, and the stack IS in
-the server log. Remove the route after.
+When adding error handling or a route that can fail, read [`references/error-handling.md`](references/error-handling.md).
 
 ### 5. Auth: JWT issue, verify, refresh — and middleware order
 
-- **Issue** on login after `bcrypt.compare`: short-lived access token
-  (`jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: "15m" })`) plus a long-lived
-  refresh token (7d), refresh token stored server-side (DB) so it can be revoked.
-- **Verify** middleware reads `Authorization: Bearer <token>`, runs `jwt.verify`, attaches
-  `req.user = { id: payload.sub }`, and returns 401 with code `TOKEN_EXPIRED` vs
-  `TOKEN_INVALID` — clients need to distinguish "refresh now" from "log in again".
-- **Refresh** endpoint: validate the refresh token against the DB, rotate it (delete old,
-  issue new pair). Rotation limits the blast radius of a stolen refresh token.
-- Passwords: `bcrypt` with cost 10–12, never log them, never return them
-  (`select: false` on the schema field — see `database-design`).
-- JWT payloads are readable by anyone (base64, not encryption) — put ids and roles in them,
-  never secrets or PII.
-
-**Middleware order in `app.js` — this exact order, each line has a reason:**
-
-```js
-app.use(helmet());                    // 1. security headers on everything, even errors
-app.use(cors({ origin: env.corsOrigin }));   // 2. CORS before routes or preflights fail
-app.use(express.json({ limit: "100kb" }));   // 3. body parsing, capped
-app.use("/api", apiLimiter);          // 4. rate limit BEFORE auth: don't burn CPU
-                                      //    verifying tokens for a flood
-app.get("/api/health", healthCheck);  // 5. health check: no auth, no rate limit above it
-app.use("/api/auth", authRoutes);     // 6. public routes
-app.use("/api/projects", requireAuth, projectRoutes); // 7. protected routes
-app.use(notFound);                    // 8. 404 for unmatched routes
-app.use(errorHandler);                // 9. LAST — catches everything above
-```
-
-**Verify:** protected route without token → 401; with expired token → 401 `TOKEN_EXPIRED`;
-with valid token → 200. `errorHandler` moved above the routes silently swallows nothing —
-test by re-running the step 4 verification.
+When touching login, JWT, sessions or auth middleware, read [`references/auth.md`](references/auth.md).
 
 ### 6. CORS, rate limiting, and the third-party-proxy pattern
 
@@ -218,27 +77,7 @@ test by re-running the step 4 verification.
 
 ### 7. Graceful shutdown + health check
 
-```js
-const server = app.listen(env.port);
-async function shutdown(signal) {
-  console.log(`${signal} received: closing`);
-  server.close(async () => {           // stop new conns, finish in-flight
-    await mongoose.connection.close();
-    process.exit(0);
-  });
-  setTimeout(() => process.exit(1), 10_000).unref();  // force-exit backstop
-}
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
-```
-
-Health check returns fast and cheap: `res.json({ data: { status: "ok", uptime: process.uptime() } })`.
-It is the target of Render health checks and the GitHub Actions keepalive ping
-(see `deployment-cicd`) — keep it free of DB queries so a slow DB doesn't mark the whole
-service dead.
-
-**Verify:** start locally, send a request, `kill -TERM <pid>` mid-flight — the in-flight
-request completes, then the process exits 0.
+When adding graceful shutdown or a health check, read [`references/shutdown-health.md`](references/shutdown-health.md).
 
 ### 8. Before you ship
 

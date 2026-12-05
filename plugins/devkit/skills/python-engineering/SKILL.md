@@ -48,79 +48,11 @@ A professionally done Python project, checkable:
 
 ### 1. Choose the layout deliberately
 
-Single script (`audit_eips.py` alone) is correct when: one file, one purpose, no tests
-beyond a smoke run, dependencies fit on one `pip install` line. The moment any of these
-stops being true, promote to a package:
-
-```
-arcon/
-├── pyproject.toml
-├── README.md
-├── .gitignore              # includes .venv/, __pycache__/, data/, .env
-├── src/
-│   └── arcon/
-│       ├── __init__.py
-│       ├── cli.py           # argparse entry point
-│       ├── config.py        # constants (regions, thresholds) — no secrets
-│       ├── fetch.py         # stage 1: API → raw JSON on disk
-│       ├── parse.py         # stage 2: raw JSON → structured records
-│       └── summarize.py     # stage 3: records → report
-├── tests/
-│   └── test_parse.py        # parse is the most testable stage — start there
-└── data/                    # gitignored; raw/ and parsed/ live here
-```
-
-Minimal `pyproject.toml` (as of early 2026):
-
-```toml
-[project]
-name = "arcon"
-version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = ["boto3>=1.34", "requests>=2.31"]
-
-[project.scripts]
-arcon = "arcon.cli:main"
-
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-```
-
-Use the `src/` layout, not a flat package at repo root. Why: with a flat layout, tests can
-accidentally import the uninstalled working-copy package and pass while the installed
-package is broken; `src/` forces `pip install -e .` and catches packaging mistakes early.
-
-**Verify:** `pip install -e .` succeeds in a clean venv and `arcon --help` runs.
+When creating a project, adding a module or moving files, read [`references/layout.md`](references/layout.md).
 
 ### 2. Environment and dependency discipline
 
-One venv per project, inside the project, gitignored:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-```
-
-As of early 2026, prefer `uv` when available — it is a drop-in, much faster replacement
-(`uv venv`, `uv pip install`, `uv lock`); see `references/tooling.md` for setup. Plain
-venv + pip is always an acceptable fallback and what the commands here assume.
-
-Pinning: distinguish *what you want* from *what you got*.
-
-- **What you want** — direct dependencies with loose bounds — lives in `pyproject.toml`
-  (packages) or `requirements.in` (script projects): `boto3>=1.34`.
-- **What you got** — the full, exact, transitive set — lives in a lock file:
-  `uv lock` / `pip-compile requirements.in` → `requirements.txt`, or at minimum
-  `pip freeze > requirements.txt`. This file is what CI and other machines install from.
-
-Never hand-edit the lock output. Never install from an unpinned list on a machine you care
-about — "it worked yesterday" bugs are almost always an unpinned transitive dependency.
-
-**Verify (fresh clone test):** in a temp dir, clone, create a venv, install from the lock,
-run the entry point. If any step needs knowledge not in the README, fix the README —
-see `documentation`.
+When setting up a venv or adding, pinning or upgrading dependencies, read [`references/environment.md`](references/environment.md).
 
 ### 3. Structure data work as a pipeline
 
@@ -141,67 +73,11 @@ output. Then delete `data/parsed/` and re-run `parse` without re-fetching — it
 
 ### 4. Error handling — loud, retried, then fatal
 
-Rules, with the why:
-
-- **Raise, don't return sentinels.** A caller can forget to check a return code; it cannot
-  forget an exception. Define a small exception hierarchy when callers need to distinguish
-  cases (`class FetchError(Exception)`), otherwise let the library's exception propagate.
-- **Catch narrowly, at the level that can act.** `except botocore.exceptions.ClientError`
-  where you can handle throttling; never `except Exception:` except at the very top of the
-  CLI to log-and-exit-nonzero.
-- **Retry network calls with exponential backoff + jitter**, bounded attempts, then raise:
-
-```python
-import logging, random, time
-
-log = logging.getLogger(__name__)
-
-def with_retry(fn, *, attempts: int = 5, base: float = 1.0, retryable: tuple = ()):
-    """Call fn(); retry on `retryable` exceptions with exponential backoff."""
-    for attempt in range(1, attempts + 1):
-        try:
-            return fn()
-        except retryable as exc:
-            if attempt == attempts:
-                raise
-            delay = min(base * 2 ** (attempt - 1) + random.uniform(0, 1), 60)
-            log.warning("attempt %d/%d failed (%s); retrying in %.1fs",
-                        attempt, attempts, exc, delay)
-            time.sleep(delay)
-```
-
-  Note: boto3 has built-in retries (`aws-cloud-ops` covers configuring them) — do not
-  stack this wrapper on top of boto3 calls; use it for `requests` and other raw HTTP.
-- **Exit codes at the CLI boundary:** 0 success, non-zero failure, message to stderr.
-  `sys.exit(main())` with `main() -> int` makes this testable.
-
-**Verify:** kill the network mid-run (or point at a bogus endpoint). The run must end with
-a non-zero exit and a log line saying what failed and after how many retries — not a
-half-written output file. If a partial file is possible, write to a temp path and
-`os.replace()` at the end (atomic on the same filesystem).
+When writing error handling, retries or exit codes, read [`references/errors.md`](references/errors.md).
 
 ### 5. Logging setup
 
-Configure once, in the CLI entry point only — never in library modules (they just do
-`log = logging.getLogger(__name__)`):
-
-```python
-import logging
-
-def setup_logging(verbose: bool) -> None:
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
-    logging.getLogger("botocore").setLevel(logging.WARNING)  # boto3 is chatty at DEBUG
-```
-
-Level guide: DEBUG = per-item detail, INFO = stage progress ("fetched 1,204 events"),
-WARNING = recovered problems (retry succeeded, record skipped), ERROR = the run is failing.
-Every WARNING/ERROR must contain the identifying detail needed to act (which key, which
-file, which page) — "something went wrong" logs are rejected in review.
-
-**Verify:** `grep -rn "print(" src/` returns only the summarize/report output paths.
+When setting up or changing logging, read [`references/logging.md`](references/logging.md).
 
 ### 6. Config management — three tiers
 
@@ -223,37 +99,7 @@ switching `--env uat` → `--env prod` requires zero code edits.
 
 ### 7. CLI ergonomics — argparse subcommands
 
-One entry point, one subcommand per pipeline stage plus `run-all`:
-
-```python
-import argparse, sys
-
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="arcon", description="AWS audit toolkit")
-    parser.add_argument("-v", "--verbose", action="store_true")
-    parser.add_argument("--env", choices=["uat", "prod"], default="uat",
-                        help="target environment (default: uat)")
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    p_fetch = sub.add_parser("fetch", help="pull raw data from AWS APIs")
-    p_fetch.add_argument("--days", type=int, default=7, help="lookback window")
-    sub.add_parser("parse", help="normalize raw data")
-    sub.add_parser("summarize", help="produce the report")
-
-    args = parser.parse_args()
-    setup_logging(args.verbose)
-    return {"fetch": cmd_fetch, "parse": cmd_parse, "summarize": cmd_summarize}[args.command](args)
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-Rules: every flag has `help=`; destructive or costly actions default to the safe choice
-(default env is uat, never prod); anything that mutates real resources takes an explicit
-`--apply`/`--no-dry-run` flag (see `aws-cloud-ops` for the rationale).
-
-**Verify:** `arcon --help` and `arcon fetch --help` fully explain the tool to someone who
-has never seen the code.
+When adding or changing a command-line interface, read [`references/cli.md`](references/cli.md).
 
 ### 8. Tests and lint before done
 

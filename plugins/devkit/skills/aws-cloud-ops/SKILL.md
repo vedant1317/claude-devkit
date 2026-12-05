@@ -45,74 +45,11 @@ confuse.
 
 ### 1. Credentials and profiles
 
-Set up once per machine. With IAM Identity Center (preferred):
-
-```bash
-aws configure sso   # follow prompts; name the profile arcon-uat, then repeat for arcon-prod
-aws sso login --profile arcon-uat
-```
-
-Without SSO (small/legacy accounts), use an assumed role so the long-lived key holds
-almost no power itself:
-
-```ini
-# ~/.aws/config
-[profile arcon-uat]
-role_arn = arn:aws:iam::111111111111:role/arcon-audit-ro
-source_profile = base
-region = ap-south-1
-
-[profile arcon-prod]
-role_arn = arn:aws:iam::222222222222:role/arcon-audit-ro
-source_profile = base
-region = ap-south-1
-```
-
-**Verify identity before every consequential run** — and make scripts do it too:
-
-```bash
-aws sts get-caller-identity --profile arcon-prod
-```
-
-If AWS keys are found in code, git history, a shared doc, or a `.env` that got committed:
-stop the task, treat as an incident — rotate the key in IAM immediately (deactivate, create
-new, then delete), then purge and audit per `security-baseline`. Deleting the file does not
-un-leak the key.
-
-**Common auth errors:** `ExpiredToken` → `aws sso login --profile <p>` (SSO sessions
-expire; scripts should catch this and print exactly that command). `AccessDenied` → read
-which action+resource the message names; fix the policy or accept the finding — never
-"fix" by attaching a broader policy (least privilege, this file's IAM section).
+When configuring credentials, profiles, SSO or roles, read [`references/credentials.md`](references/credentials.md).
 
 ### 2. boto3 sessions and clients
 
-Build one session per environment, clients from it, with explicit retry config:
-
-```python
-import boto3
-from botocore.config import Config
-
-BOTO_CFG = Config(
-    region_name="ap-south-1",
-    retries={"max_attempts": 8, "mode": "adaptive"},  # adaptive backs off on throttling
-)
-
-def make_session(env: str) -> boto3.Session:
-    return boto3.Session(profile_name=f"arcon-{env}")
-
-session = make_session(args.env)          # args.env from the --env CLI flag
-ct = session.client("cloudtrail", config=BOTO_CFG)
-iam = session.client("iam", config=BOTO_CFG)   # IAM is global; region harmless
-```
-
-Why `mode="adaptive"`: it rate-limits client-side in response to throttling instead of
-just retrying, which matters on CloudTrail's 2 req/s budget. With this config you do NOT
-add your own retry wrapper around boto3 calls (double-retry multiplies delays); reserve
-hand-rolled backoff for non-boto3 HTTP (`python-engineering` step 4).
-
-**Verify:** log the account at startup — `session.client("sts").get_caller_identity()["Account"]`
-— and refuse to proceed if it does not match the expected account for `--env`. This
-one assertion is the uat/prod safety net.
+When creating boto3 sessions or clients, or handling retries and throttling, read [`references/sessions.md`](references/sessions.md).
 
 ### 3. Pagination — always
 
@@ -135,55 +72,11 @@ An unpaginated call is the most common silent-wrongness bug in audit tooling.
 
 ### 4. The audit domains
 
-Full playbooks with thresholds and rationale live in
-`references/audit-playbooks.md`; recipes in `references/boto3-recipes.md`. Summary:
-
-- **CloudTrail activity:** `lookup_events` for ≤ 90-day lookbacks and low volume (mind the
-  2 req/s limit and the `CloudTrailEvent` nested-JSON-string field); read the S3 trail
-  bucket instead when you need > 90 days, high volume, or repeated re-analysis. Feed
-  results through the fetch→parse→summarize pipeline (`python-engineering`), preserving
-  raw responses.
-- **IAM credential hygiene:** generate the credential report (an async
-  generate-then-poll-then-get flow — recipe in boto3-recipes.md), flag keys older than
-  90 days, keys unused 90+ days, console users without MFA, root access keys (any = 
-  critical). Detect `AdministratorAccess` via `list_entities_for_policy` on the managed
-  policy ARN — and check groups, not just direct attachment.
-- **Cost hygiene:** unattached EIPs (`describe_addresses` where no `AssociationId` —
-  each idle EIP bills ~$3.6/month as of early 2026), long-stopped instances with EBS
-  still billing, unattached volumes, old snapshots. Cost Explorer
-  (`get_cost_and_usage`, us-east-1 only, $0.01/request) for the month-over-month view.
-- **Environment split:** every finding record carries `env` and `account_id`; reports
-  never mix environments in one table without labeling. Prod audits run with prod's
-  read-only role — never with an admin profile "because it was configured".
+When working on CloudTrail, IAM credential, EIP or cost audits, read [`references/audit-domains.md`](references/audit-domains.md).
 
 ### 5. Read-only by default; dry-run for mutations
 
-Two enforcement layers, both required:
-
-1. **IAM-level:** the audit role's policy contains only read actions (start from AWS
-   managed `ReadOnlyAccess` or `SecurityAudit`, then narrow). Test it: attempt a mutation
-   with the audit profile and confirm `AccessDenied`.
-2. **Code-level:** any mutating command follows this shape —
-
-```python
-def release_eips(ec2, findings: list[dict], apply: bool) -> None:
-    for f in findings:
-        if not apply:
-            log.info("[DRY-RUN] would release %s (%s)", f["allocation_id"], f["public_ip"])
-            continue
-        ec2.release_address(AllocationId=f["allocation_id"])
-        log.info("released %s", f["allocation_id"])
-```
-
-Default is dry-run; `--apply` flips it; combining `--apply` with `--env prod` additionally
-requires typing the account ID at a prompt. Print the dry-run plan and the applied result
-so every mutation has a paper trail. Some EC2 APIs also accept `DryRun=True` (raises
-`DryRunOperation` if allowed) — useful as an extra permission check, but it does not
-replace your own flag: not all APIs support it.
-
-**Verify:** run the mutating command with no flags — it must change nothing and say what
-it *would* do. Then check CloudTrail for your own run: read-only audits should generate
-zero non-`readOnly` events.
+Before writing any code that could change cloud resources, read [`references/read-only.md`](references/read-only.md).
 
 ### 6. Multi-account / multi-env growth
 
