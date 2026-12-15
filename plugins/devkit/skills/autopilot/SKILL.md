@@ -93,7 +93,8 @@ the phases there.
      `git worktree add -b build/<slug> ../<repo>-build-<slug> <current branch>`. That worktree is
      `<root>` and `build/<slug>` is `base_branch`. The original checkout and its branch stay
      untouched until ship opens a PR.
-   - New project: `mkdir <root> && git -C <root> init -b main`; `base_branch` is `main`.
+   - New project: `mkdir <root> && git -C <root> init -b main`; `base_branch` is `main`. Pick a
+     durable folder (dry runs included): `start` refuses temp and scratch folders.
 4. **Intake questions** (skip with `--yes`): ask once, in a single AskUserQuestion call with up
    to 4 questions, each with your recommended default first, covering only what the statement
    leaves open and what changes the build: deadline / judging criteria, required stack, deploy
@@ -139,10 +140,12 @@ to raise with the user, not a task failure.
    - `DONE` → `set <id> status=review`, then `scope <id>` (no files: it diffs the branch). Out of
      scope → straight to a fix round with the scope report. In scope:
      - **lean:** run `verify`, `lint`, `typecheck`, `test`, `build` in the worktree yourself
-       (quietly; read only failures). Green and no flagged concerns → merge procedure. Spawn
-       `devkit:reviewer` only for T0, or when the builder's report lists concerns, deviations
-       from PLAN.md, or added shims, or when a command fails in a way the builder's report
-       didn't mention.
+       (quietly; read only failures). For a fix task, also run its new
+       tests against `base_branch`'s source (`git checkout <base> -- <source files>`, test,
+       `git checkout HEAD -- <source files>`): they must fail there. Green → merge procedure.
+       Settle a builder's concern yourself when one command or a short diff read does it. Spawn
+       `devkit:reviewer` only for T0, for a concern or deviation from PLAN.md you can't settle
+       that way, or when a command fails in a way the report didn't mention.
      - **thorough:** see `references/thorough.md`.
    - `BLOCKED` / `NEEDS_SCOPE` → `set <id> status=blocked note=...`, then follow recovery.md.
      Never let a builder edit outside its scope. Questions for the user are batched: keep other

@@ -386,6 +386,7 @@ GIT_ENV = {
     "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
     "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+    "AUTOPILOT_ALLOW_TEMP": "1",  # these tests build throwaway repos in the temp dir
 }
 
 
@@ -556,6 +557,17 @@ class GitFlowTest(unittest.TestCase):
         self.assertEqual(runs[0]["phase"], "plan")
         code, out, _ = self.cli("find", str(self.root))
         self.assertEqual(json.loads(out)[0]["root"], str(self.root))
+
+    def test_start_refuses_a_project_in_a_temp_folder(self):
+        # The OS deletes old temp files, so a paused run there is lost.
+        del self.env["AUTOPILOT_ALLOW_TEMP"]
+        code, _, err = self.cli("start", "T0")
+        self.assertEqual(code, 1)
+        self.assertIn("temp folder", err)
+        self.assertEqual(self.status("T0").get("status", "pending"), "pending")
+        self.assertTrue(tg.in_temp_dir(Path("/private/tmp/x/shelf")))
+        self.assertTrue(tg.in_temp_dir(Path("/tmp/shelf")))
+        self.assertFalse(tg.in_temp_dir(Path.home() / "shelf"))
 
     def test_start_refuses_unfinished_deps(self):
         code, _, err = self.cli("start", "T1")

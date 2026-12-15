@@ -532,6 +532,13 @@ def _repo_root(plan_path: Path) -> Path:
     return root
 
 
+def in_temp_dir(root: Path) -> bool:
+    """True for folders the OS cleans up on its own, where a paused run would be lost."""
+    path = root.resolve()
+    temps = {Path(p).resolve() for p in ("/tmp", "/var/tmp", "/var/folders", tempfile.gettempdir())}
+    return any(t == path or t in path.parents for t in temps)
+
+
 def worktree_path(root: Path, tid: str) -> Path:
     return root.parent / f"{root.name}{WORKTREES_SUFFIX}" / tid
 
@@ -779,6 +786,8 @@ def cmd_start(path: Path, args) -> int:
     plan = load_valid(path)
     t = _task(plan, args.id)
     root = _repo_root(path)
+    if in_temp_dir(root) and not os.environ.get("AUTOPILOT_ALLOW_TEMP"):
+        raise PlanError(f"{root} is in a temp folder, which the OS empties; move the project somewhere durable first")
     base = _require_base(plan, root)
     branch = BRANCH_PREFIX + t["id"]
     wt = worktree_path(root, t["id"])
