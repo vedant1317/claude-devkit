@@ -8,7 +8,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "install-rules.sh"
 RULES = REPO / "rules"
-RULE_COUNT = 7  # stack is split into stack-python + stack-frontend (one paths set per file)
+RULE_COUNT = 8  # stack is split into stack-python + stack-frontend (one paths set per file)
 
 
 class InstallRulesTest(unittest.TestCase):

@@ -56,6 +56,7 @@ is to say so explicitly — a flagged gap is professional; a silent one is not.
 | Make something faster | `performance-optimization` |
 | Write README/ADR/runbook/CLAUDE.md | `documentation` |
 | Take an existing project "to perfection" | See the maturity ladder below |
+| Attack, compare or fan out work, or prove a risky change safe | [`references/pstack.md`](references/pstack.md) |
 
 ### Route by domain
 
@@ -117,5 +118,5 @@ Before any task is reported complete, whichever skills were loaded:
 
 ## References
 
-None — this skill is intentionally self-contained. The repo's CONTRIBUTING.md defines
+The repo's CONTRIBUTING.md defines
 how to author new skills when a gap is found.

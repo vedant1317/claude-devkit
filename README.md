@@ -9,6 +9,8 @@ claude plugin marketplace add vedant1317/claude-devkit
 claude plugin install devkit@claude-devkit
 ```
 
+Optional, Lauren Tan's pstack: `claude plugin install pstack@claude-devkit` (then re-run `scripts/install-rules.sh`).
+
 Local checkout instead of GitHub: `claude plugin marketplace add ~/claude-devkit`.
 Update after pushing: `claude plugin marketplace update claude-devkit && claude plugin update devkit@claude-devkit`.
 
@@ -116,12 +118,19 @@ Namespaced as `devkit:<name>`.
 | `/devkit:handoff` | Write `PROGRESS.md` so the next session can resume. |
 | `/devkit:study-notes <syllabus> [paper] [marks]` | Turn a syllabus and past papers into exam notes. |
 
-### Rules (7, `rules/`)
+### pstack (third-party plugin)
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (MIT) installs from this marketplace as its own plugin, so its skills keep the paths they use to reach each other and never clash with devkit names. Nothing is copied here: `marketplace.json` pins upstream's Claude Code build to a reviewed commit. Almost every skill is user-invoked (`/pstack:poteto-mode`, `/pstack:interrogate`, …). The handbook's `references/pstack.md` says which to use when; `rules/pstack.md` lowers its model budget and makes it ask before pushing, opening PRs or messaging.
+
+To update: read the upstream diff since the pinned `sha`, move `sha` to a commit with a newer pstack version (installs refresh only when the version changes), push, then `claude plugin marketplace update claude-devkit && claude plugin update pstack@claude-devkit`.
+
+### Rules (8, `rules/`)
 
 | File | Covers |
 |---|---|
 | `git-attribution.md` | No AI attribution in commits/PRs. |
 | `handoff.md` | Read `PROGRESS.md` for context at start; resume only if asked; keep it current. |
+| `pstack.md` | pstack's model budget, and asking before pushes, PRs, messages or large fan-outs. |
 | `secrets.md` | Never echo, read or commit secrets. |
 | `shared-repo.md` | Don't touch others' (other sessions/teammates) changes; no bare `git stash`; use worktrees. |
 | `stack-frontend.md` | JS/TS conventions (scoped to `*.js/jsx/ts/tsx`). |

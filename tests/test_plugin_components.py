@@ -123,5 +123,16 @@ class AutopilotSkillTest(unittest.TestCase):
         self.assertNotIn("isolation:", (AGENTS / "builder.md").read_text())
 
 
+class MarketplaceTest(unittest.TestCase):
+    def test_external_plugins_are_pinned_to_a_commit(self):
+        # Third-party skills steer the agent, so only a reviewed commit may be installed.
+        import json
+        market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
+        external = [p for p in market["plugins"] if isinstance(p["source"], dict)]
+        self.assertTrue(external)
+        for p in external:
+            self.assertRegex(p["source"].get("sha", ""), r"^[0-9a-f]{40}$", p["name"])
+
+
 if __name__ == "__main__":
     unittest.main()

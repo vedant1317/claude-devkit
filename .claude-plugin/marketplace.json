@@ -11,13 +11,26 @@
       "name": "devkit",
       "source": "./plugins/devkit",
       "description": "Engineering handbook skills, safety hooks (.env protection, no AI attribution, prompt secret guard), review/QA/deploy/career agents, workflow commands, the autopilot multi-agent build pipeline and the context7 docs MCP.",
-      "version": "2.2.0"
+      "version": "2.3.0"
     },
     {
       "name": "devkit-cloud",
       "source": "./plugins/devkit-cloud",
       "description": "Opt-in cloud MCP servers: Vercel (OAuth on first use), Render (needs RENDER_API_KEY) and MongoDB read-only (needs MDB_MCP_CONNECTION_STRING). Kept separate from devkit so a missing token never affects the core plugin.",
       "version": "1.0.0"
+    },
+    {
+      "name": "pstack",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/cursor/plugins.git",
+        "path": "harness/pstack/claude-code",
+        "ref": "main",
+        "sha": "f99500fad55ea7f3fd1e54fc392364c0762321bc"
+      },
+      "description": "Lauren Tan's (poteto) pstack, MIT: rigorous user-invoked engineering workflows (poteto-mode, interrogate, arena, blast-radius, unslop and more). Upstream's Claude Code build, pinned to a reviewed commit.",
+      "homepage": "https://github.com/cursor/plugins/tree/main/pstack",
+      "license": "MIT"
     }
   ]
 }
