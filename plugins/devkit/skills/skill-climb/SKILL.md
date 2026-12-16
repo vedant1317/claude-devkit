@@ -16,7 +16,8 @@ subscription it draws on the usage limit.
 1. **Agree the target.** Propose a stopping point (a score or word count, and a maximum number of
    attempts) and a budget, default $10. Done when the user says yes.
 2. **Freeze the ruler.** `prompts.json` and the script stay untouched for the whole climb. When a
-   miss looks like a wrong answer key, put it to the user and restart from a new baseline.
+   miss looks like a wrong answer key, or like a prompt about code the test project lacks ("this
+   file"), put it to the user and restart from a new baseline.
 3. **Baseline.** Run `SCORE score --out ~/.cache/skill-climb/base.json`, and read
    `climb-log.tsv` for what was already tried. For **words**, also record the always-loaded total
    from the skill-evaluator's `skill_stats.py`. Done when both numbers are logged.

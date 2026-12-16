@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -80,6 +81,10 @@ class CompareTest(unittest.TestCase):
 
 class PromptSetTest(unittest.TestCase):
     cases = json.loads(ts.PROMPTS.read_text())
+
+    def test_prompts_do_not_point_at_code_that_is_not_there(self):
+        vague = r"\bthis (?:\d+ line )?(?:file|function|component|script|class|module|query)\b"
+        self.assertEqual([c["id"] for c in self.cases if re.search(vague, c["prompt"])], [])
 
     def test_ids_and_prompts_are_unique(self):
         for key in ("id", "prompt"):
