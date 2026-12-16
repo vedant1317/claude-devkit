@@ -1,6 +1,6 @@
 ---
 name: feature-extension
-description: "Extending existing code: add X, make Y also do Z, a new field, endpoint, page or module, keeping API and data contracts backward compatible."
+description: "Add to or change working code: a new field, endpoint, page or module, without breaking contracts."
 ---
 
 # Feature Extension

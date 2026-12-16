@@ -1,6 +1,6 @@
 ---
 name: debugging
-description: "Debugging an unknown cause: errors and stack traces, 500s, blank pages, works locally but not in prod, intermittent failures, hangs, leaks. Load before proposing a fix."
+description: "Debug an unknown cause: errors, stack traces, blank pages, prod-only or intermittent failures, hangs, leaks. Load before fixing."
 ---
 
 # Debugging

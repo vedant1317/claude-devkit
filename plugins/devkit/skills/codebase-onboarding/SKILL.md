@@ -1,6 +1,6 @@
 ---
 name: codebase-onboarding
-description: "Onboarding an unfamiliar or inherited repo before changing it: mapping entry points, data flow, config and deploy surface."
+description: "Map an unfamiliar repo before changing it: entry points, data flow, config, deploys."
 ---
 
 # Codebase Onboarding

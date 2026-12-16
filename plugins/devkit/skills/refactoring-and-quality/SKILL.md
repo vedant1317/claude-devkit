@@ -1,6 +1,6 @@
 ---
 name: refactoring-and-quality
-description: "Refactoring: cleaning up, restructuring or splitting code without changing behavior, rewriting untested code, deciding which quality issues are worth fixing."
+description: "Restructure, split or clean up code without changing behavior; decide which quality issues matter."
 ---
 
 # Refactoring and Quality

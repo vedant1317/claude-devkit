@@ -1,6 +1,6 @@
 ---
 name: code-review-standards
-description: "Code review: reviewing a PR or diff, self-reviewing before a push, vetting AI-written or copied code, deciding whether a finding blocks a merge."
+description: "Review a PR, diff or AI-written code, self-review before a push, decide what blocks a merge."
 ---
 
 # Code Review Standards

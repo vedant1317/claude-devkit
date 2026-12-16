@@ -1,5 +1,5 @@
 ---
-description: Create a private GitHub repo under vedant1317 and push, with secret scan and no Claude attribution
+description: Create a private GitHub repo and push, with a secret scan
 argument-hint: "[repo-name] [--public]"
 ---
 

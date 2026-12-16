@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: "Git work: commits, branches, PRs, release tags, undoing git mistakes, and a secret committed to git."
+description: "Commits, branches, PRs, release tags, undoing git mistakes, a committed secret."
 ---
 
 # Git Workflow

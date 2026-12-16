@@ -1,6 +1,6 @@
 ---
 name: python-engineering
-description: "Python projects: scripts and pipelines, venv and dependencies, CLIs, logging and error handling, project structure, Python code review."
+description: "Python scripts, pipelines, CLIs, dependencies, logging, error handling, project structure, review."
 ---
 
 # Python Engineering

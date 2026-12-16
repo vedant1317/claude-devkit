@@ -1,6 +1,6 @@
 ---
 name: performance-optimization
-description: "Performance: anything slow, laggy or timing out, bundle size, Lighthouse, cold starts, and deciding whether an optimization is worth doing at all."
+description: "Anything slow or timing out, bundle size, Lighthouse, cold starts, whether an optimization is worth it."
 ---
 
 # Performance Optimization

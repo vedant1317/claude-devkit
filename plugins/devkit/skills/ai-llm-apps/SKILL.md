@@ -1,6 +1,6 @@
 ---
 name: ai-llm-apps
-description: "LLM features: calling a model API, adding an AI feature, chatbots and agents, extraction or classification with a model, RAG and embeddings, MCP servers, prompt evals."
+description: "Model API calls, AI features, chatbots, agents, LLM extraction or classification, RAG, MCP servers, prompt evals."
 ---
 
 # AI / LLM Applications

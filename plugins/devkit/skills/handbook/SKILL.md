@@ -1,6 +1,6 @@
 ---
 name: handbook
-description: "Router for the engineering handbook: which devkit skills a software task needs and the quality bar it must meet. Use when no single skill clearly fits."
+description: "Router: which devkit skills a task needs. Use when no single skill fits."
 ---
 
 # Handbook — Start Here

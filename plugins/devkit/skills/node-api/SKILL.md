@@ -1,6 +1,6 @@
 ---
 name: node-api
-description: "Node and Express APIs: endpoints and routes, middleware, auth and JWT, input validation, CORS, 500s and crashes, backend setup, backend PR review."
+description: "Express endpoints, middleware, auth and JWT, input validation, CORS, 500s, backend PR review."
 ---
 
 # Node/Express API Engineering

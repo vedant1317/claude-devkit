@@ -1,6 +1,6 @@
 ---
 name: testing-and-validation
-description: "Testing and verification: what to test at which layer, writing tests, a regression test for every bug fix, and the check before saying done or fixed."
+description: "Write tests, choose the layer, add a regression test after a fix, verify before saying done."
 ---
 
 # Testing and Validation

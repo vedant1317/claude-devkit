@@ -1,6 +1,6 @@
 ---
 name: documentation
-description: "Documentation: READMEs, ADRs, runbooks, setup guides, CLAUDE.md files, and the docs update when a change alters setup or behavior."
+description: "READMEs, ADRs, runbooks, setup guides, CLAUDE.md, docs left stale by a change."
 ---
 
 # Documentation

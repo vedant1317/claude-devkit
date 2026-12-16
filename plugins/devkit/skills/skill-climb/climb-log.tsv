@@ -1,3 +1,6 @@
 date	attempt	model	change	climb	holdout	verdict	note
 2026-12-16	baseline	sonnet	none (devkit 2.4.0, 512 always-loaded words)	53/56, 53/56	28/28	-	repeat run: 1 prompt flipped each way
 2026-12-16	sensitivity	sonnet	4 descriptions replaced with "General notes."	8/8 -> 4/8 on their prompts	-	reverted	the score notices bad descriptions
+2026-12-16	words-1	sonnet	trim 20 skills and ship-repo: drop words that repeat the name or another trigger (512 -> 358 words)	51/56	-	partly kept	debugging lost prompts to superpowers:systematic-debugging
+2026-12-16	words-2	sonnet	debugging: restore "Debug an unknown cause" (366 words)	debugging 2/3 -> 3/3 on prompt 2	-	superseded	the opening words are what win against superpowers
+2026-12-16	words-3	sonnet, opus	debugging: same opening, shorter list (360 words)	debugging 6/6; full set not rerun	sonnet 27/28, opus 24/28	pending	no opus baseline yet: rerun the 4 opus misses on the 512-word descriptions. Spent ~$11

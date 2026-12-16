@@ -1,6 +1,6 @@
 ---
 name: observability-and-incidents
-description: "Production health: logging, health checks, uptime monitoring, an outage or 500s in prod, rollbacks and postmortems."
+description: "Logging, health checks, uptime alerts, production outages, rollbacks, postmortems."
 ---
 
 # Observability and Incidents

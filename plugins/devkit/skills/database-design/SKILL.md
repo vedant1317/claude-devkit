@@ -1,6 +1,6 @@
 ---
 name: database-design
-description: "Database work: schema or model changes, adding a field, choosing a database, slow queries, migrations, backups, anything touching production data."
+description: "Schema changes, new fields, choosing a database, slow queries, migrations, backups, production data."
 ---
 
 # Database Design

@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: "New projects from zero: scoping a v1, choosing a stack, scaffolding the repo and deploying a walking skeleton; also retrofitting missing project hygiene."
+description: "Start a project from zero: scope v1, choose a stack, scaffold, deploy a skeleton; retrofit missing hygiene."
 ---
 
 # Project Bootstrap

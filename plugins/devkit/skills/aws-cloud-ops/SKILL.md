@@ -1,6 +1,6 @@
 ---
 name: aws-cloud-ops
-description: "AWS work: boto3 code, IAM users and access keys, CloudTrail, EC2/EIP/S3 audits and cost sweeps, AccessDenied or throttling errors, anything run against a prod account."
+description: "boto3, IAM and access keys, CloudTrail, EC2/EIP/S3 audits, cost sweeps, AWS errors, prod account runs."
 ---
 
 # AWS Cloud Ops

@@ -1,6 +1,6 @@
 ---
 name: deployment-cicd
-description: "Deploys and CI: Vercel or Render deploys, GitHub Actions workflows, vercel.json or render.yaml, platform env vars, domains, works locally but not deployed."
+description: "Vercel and Render deploys, GitHub Actions, platform env vars, domains, works locally but not deployed."
 ---
 
 # Deployment & CI/CD

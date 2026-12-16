@@ -1,6 +1,6 @@
 ---
 name: react-frontend
-description: "React frontends: components, pages and hooks, data fetching, forms, Tailwind, Framer Motion, accessibility, Vite config, frontend PR review."
+description: "React components, pages, hooks, data fetching, forms, Tailwind, Framer Motion, accessibility, Vite, PR review."
 ---
 
 # React Frontend Engineering

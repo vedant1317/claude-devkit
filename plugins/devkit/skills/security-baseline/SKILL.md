@@ -1,6 +1,6 @@
 ---
 name: security-baseline
-description: "Security floor before shipping: auth and JWT, leaked secrets, user input in queries, CORS, dependency audits, IAM keys and S3, security-related review."
+description: "Auth and JWT, leaked secrets, user input in queries, CORS, dependency audits, IAM and S3, security review."
 ---
 
 # Security Baseline
