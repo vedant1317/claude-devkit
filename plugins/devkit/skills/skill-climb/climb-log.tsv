@@ -1,0 +1,3 @@
+date	attempt	model	change	climb	holdout	verdict	note
+2026-12-16	baseline	sonnet	none (devkit 2.4.0, 512 always-loaded words)	53/56, 53/56	28/28	-	repeat run: 1 prompt flipped each way
+2026-12-16	sensitivity	sonnet	4 descriptions replaced with "General notes."	8/8 -> 4/8 on their prompts	-	reverted	the score notices bad descriptions

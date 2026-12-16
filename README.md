@@ -68,6 +68,7 @@ Skills follow Matt Pocock's `writing-for-agents` method (vendored, MIT, see `THI
 | `devkit:writing-for-agents` | model | The rules: context pointers, the two loads, information hierarchy, completion criteria, leading words, pruning. Read before writing or editing any skill, agent, `CLAUDE.md`. |
 | `/devkit:skill-evaluator [name\|path\|--all]` | you | Measure (`skill_stats.py`: invocation, size, pointers, negations, duplicates, always-loaded words) and grade skills against those rules; proposes fixes, changes nothing until you pick. |
 | `/devkit:deletion-test <file> [sentences]` | you | Settle suspected no-ops by A/B: run the doc with and without the sentence on a probe task (≤3 suspects per run, Sonnet). |
+| `/devkit:skill-climb [misses\|words\|skill]` | you | Hill climb descriptions: 84 fixed prompts score how often the right skill fires first in your real setup, then one change per measurement, kept or reverted. |
 | `devkit:grilling` / `/devkit:grill-me` | model / you | Rounds of questions with recommended answers until the decision frontier is empty. |
 | `/devkit:kickoff` → `/devkit:plan` | you | Stage 1 grills you on a problem statement and writes `DECISIONS.md`; stage 2 turns it into `PLAN.md`. |
 
